@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>魔王工作台 — 开源 AI 创作与视频工作流</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --bar: #111a2e;
+      --card: #16223a;
+      --border: #243454;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --blue: #3b82f6;
+      --purple: #8b5cf6;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --red: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: var(--bg); color: var(--text);
+      font-family: "Microsoft YaHei UI", "Segoe UI", system-ui, sans-serif;
+    }
+    .app { display: flex; flex-direction: column; width: 100%; height: 100%; }
+
+    /* Top Bar */
+    .topbar {
+      height: 52px; flex-shrink: 0;
+      background: var(--bar);
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 16px; gap: 12px; user-select: none;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-icon {
+      width: 30px; height: 30px; border-radius: 8px;
+      background: linear-gradient(135deg, #8b5cf6, #3b82f6);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 16px; font-weight: 700; color: #fff;
+      box-shadow: 0 2px 10px rgba(139, 92, 246, 0.35);
+    }
+    .brand-title { font-size: 15px; font-weight: 700; letter-spacing: 0.3px; }
+    .brand-tag {
+      font-size: 11px; color: #a5b4fc; background: rgba(99, 102, 241, 0.16);
+      border: 1px solid rgba(99, 102, 241, 0.35);
+      padding: 2px 7px; border-radius: 999px;
+    }
+
+    /* Center Tabs */
+    .tabs {
+      display: flex; align-items: center; gap: 6px;
+      background: rgba(11, 17, 32, 0.65); padding: 4px;
+      border-radius: 10px; border: 1px solid var(--border);
+    }
+    .tab-btn {
+      border: none; cursor: pointer; background: transparent; color: var(--muted);
+      padding: 6px 14px; border-radius: 7px; font-size: 13px; font-weight: 600;
+      display: flex; align-items: center; gap: 8px; transition: all 0.15s ease;
+    }
+    .tab-btn:hover { color: var(--text); background: rgba(255, 255, 255, 0.05); }
+    .tab-btn.active {
+      color: #fff;
+      background: linear-gradient(135deg, #2563eb, #4f46e5);
+      box-shadow: 0 2px 8px rgba(37, 99, 235, 0.35);
+    }
+    .dot {
+      width: 8px; height: 8px; border-radius: 50%; background: var(--muted);
+      display: inline-block; flex-shrink: 0;
+    }
+    .dot.starting { background: var(--amber); animation: pulse 1.2s infinite; }
+    .dot.ready { background: var(--green); box-shadow: 0 0 8px rgba(16, 185, 129, 0.7); }
+    .dot.error { background: var(--red); }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+    .port-pill { font-size: 11px; opacity: 0.8; font-family: Consolas, monospace; }
+
+    /* Right Tools */
+    .actions { display: flex; align-items: center; gap: 8px; }
+    .tool-btn {
+      border: 1px solid var(--border); background: var(--card); color: var(--text);
+      padding: 6px 11px; border-radius: 7px; font-size: 12px; cursor: pointer;
+      transition: background 0.15s ease;
+    }
+    .tool-btn:hover { background: #1f2f4f; }
+
+    /* Main Stage */
+    .stage { position: relative; flex: 1; width: 100%; overflow: hidden; }
+    .pane {
+      position: absolute; inset: 0; display: none; width: 100%; height: 100%;
+    }
+    .pane.active { display: block; }
+    .pane iframe {
+      width: 100%; height: 100%; border: none; background: var(--bg);
+    }
+
+    /* Overlay for starting/error states */
+    .overlay {
+      position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+      background: rgba(11, 17, 32, 0.92); z-index: 10; padding: 24px;
+    }
+    .overlay.hidden { display: none; }
+    .status-card {
+      max-width: 560px; width: 100%; background: var(--card);
+      border: 1px solid var(--border); border-radius: 14px; padding: 28px;
+      text-align: center; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
+    }
+    .status-card h2 { font-size: 18px; margin-bottom: 10px; }
+    .status-card p { font-size: 13px; color: var(--muted); line-height: 1.7; margin-bottom: 16px; }
+    .status-card code {
+      display: inline-block; background: #0b1120; border: 1px solid var(--border);
+      padding: 4px 10px; border-radius: 6px; color: #38bdf8; font-family: Consolas, monospace;
+      font-size: 12px; margin: 4px 0 14px;
+    }
+    .primary-btn {
+      border: none; background: var(--blue); color: #fff; font-weight: 600;
+      padding: 9px 18px; border-radius: 8px; cursor: pointer; font-size: 13px;
+      margin: 0 4px;
+    }
+    .primary-btn:hover { background: #2563eb; }
+
+    /* Slide-over Log Drawer */
+    .log-drawer {
+      position: absolute; top: 0; right: 0; bottom: 0; width: 520px; max-width: 90vw;
+      background: #0d1526; border-left: 1px solid var(--border);
+      display: flex; flex-direction: column; z-index: 30;
+      transform: translateX(100%); transition: transform 0.2s ease;
+    }
+    .log-drawer.open { transform: translateX(0); }
+    .log-head {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 16px; border-bottom: 1px solid var(--border);
+    }
+    .log-head h3 { font-size: 14px; }
+    .log-body {
+      flex: 1; overflow-y: auto; padding: 12px 14px;
+      font-family: Consolas, monospace; font-size: 12px; line-height: 1.55;
+      color: #cbd5e1; white-space: pre-wrap; word-break: break-all;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon">👑</div>
+        <span class="brand-title">魔王工作台</span>
+        <span class="brand-tag">开源纯净桌面版</span>
+      </div>
+
+      <nav class="tabs">
+        <button class="tab-btn active" id="tab-studio" onclick="switchTab('studio')">
+          <span class="dot starting" id="dot-studio"></span>
+          <span>🎨 AI 创作画布</span>
+          <span class="port-pill" id="port-studio"></span>
+        </button>
+        <button class="tab-btn" id="tab-media" onclick="switchTab('media')">
+          <span class="dot starting" id="dot-media"></span>
+          <span>🎬 视频寻源与去水印</span>
+          <span class="port-pill" id="port-media"></span>
+        </button>
+      </nav>
+
+      <div class="actions">
+        <button class="tool-btn" onclick="openDownloads()">📂 下载目录</button>
+        <button class="tool-btn" onclick="reloadActive()">🔄 刷新页面</button>
+        <button class="tool-btn" onclick="toggleLogs()">📋 运行日志</button>
+      </div>
+    </header>
+
+    <main class="stage">
+      <section class="pane active" id="pane-studio">
+        <iframe id="frame-studio" src="about:blank"></iframe>
+        <div class="overlay" id="overlay-studio">
+          <div class="status-card">
+            <h2 id="title-studio">正在启动 AI 创作画布引擎...</h2>
+            <p id="desc-studio">正在本地拉起 Flask 创作服务，请稍候 1~3 秒。</p>
+            <div id="help-studio" style="display:none;">
+              <code>pip install -r requirements.txt</code><br />
+              <button class="primary-btn" onclick="restartSvc('studio')">重试启动</button>
+              <button class="primary-btn" style="background:#334155;" onclick="toggleLogs()">查看日志</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="pane" id="pane-media">
+        <iframe id="frame-media" src="about:blank"></iframe>
+        <div class="overlay" id="overlay-media">
+          <div class="status-card">
+            <h2 id="title-media">正在启动视频寻源与去水印引擎...</h2>
+            <p id="desc-media">正在本地拉起多媒体工作流服务，请稍候 1~3 秒。</p>
+            <div id="help-media" style="display:none;">
+              <code>pip install -r requirements.txt</code><br />
+              <button class="primary-btn" onclick="restartSvc('media')">重试启动</button>
+              <button class="primary-btn" style="background:#334155;" onclick="toggleLogs()">查看日志</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <aside class="log-drawer" id="logDrawer">
+        <div class="log-head">
+          <h3>📋 本地引擎实时日志</h3>
+          <div style="display:flex;gap:6px;">
+            <button class="tool-btn" onclick="restartSvc('studio')">重启画布</button>
+            <button class="tool-btn" onclick="restartSvc('media')">重启媒体</button>
+            <button class="tool-btn" onclick="toggleLogs()">关闭</button>
+          </div>
+        </div>
+        <div class="log-body" id="logBody"></div>
+      </aside>
+    </main>
+  </div>
+
+  <script>
+    let activeTab = 'studio';
+    const loadedUrl = { studio: '', media: '' };
+    const logLines = [];
+
+    function switchTab(id) {
+      activeTab = id;
+      for (const k of ['studio', 'media']) {
+        document.getElementById('tab-' + k).classList.toggle('active', k === id);
+        document.getElementById('pane-' + k).classList.toggle('active', k === id);
+      }
+    }
+
+    function toggleLogs() {
+      document.getElementById('logDrawer').classList.toggle('open');
+    }
+
+    function openDownloads() {
+      if (window.maowangDesktop) window.maowangDesktop.openFolder('downloads');
+    }
+
+    function reloadActive() {
+      const f = document.getElementById('frame-' + activeTab);
+      if (f && loadedUrl[activeTab]) f.src = loadedUrl[activeTab];
+    }
+
+    async function restartSvc(id) {
+      loadedUrl[id] = '';
+      if (window.maowangDesktop) {
+        const st = await window.maowangDesktop.restartService(id);
+        applyState(st);
+      }
+    }
+
+    function appendLog(line) {
+      logLines.push(line);
+      if (logLines.length > 400) logLines.shift();
+      const el = document.getElementById('logBody');
+      el.textContent = logLines.join('\n');
+      el.scrollTop = el.scrollHeight;
+    }
+
+    function applyState(state) {
+      if (!state || !state.services) return;
+      for (const id of ['studio', 'media']) {
+        const s = state.services[id];
+        if (!s) continue;
+        const dot = document.getElementById('dot-' + id);
+        const portEl = document.getElementById('port-' + id);
+        const overlay = document.getElementById('overlay-' + id);
+        const title = document.getElementById('title-' + id);
+        const desc = document.getElementById('desc-' + id);
+        const help = document.getElementById('help-' + id);
+        const frame = document.getElementById('frame-' + id);
+
+        dot.className = 'dot ' + (s.status || 'stopped');
+        portEl.textContent = s.port ? ':' + s.port : '';
+
+        if (s.status === 'ready' && s.url) {
+          overlay.classList.add('hidden');
+          if (loadedUrl[id] !== s.url) {
+            loadedUrl[id] = s.url;
+            frame.src = s.url;
+          }
+        } else if (s.status === 'error') {
+          overlay.classList.remove('hidden');
+          title.textContent = s.name + ' 启动失败';
+          desc.textContent = s.error || '请确认本地 Python 依赖已安装。';
+          help.style.display = 'block';
+        } else {
+          overlay.classList.remove('hidden');
+          title.textContent = '正在启动 ' + s.name + '...';
+          desc.textContent = '正在本地拉起服务 (127.0.0.1:' + (s.port || '...') + ')，请稍候。';
+          help.style.display = 'none';
+        }
+      }
+    }
+
+    async function boot() {
+      if (!window.maowangDesktop) return;
+      window.maowangDesktop.onState(applyState);
+      window.maowangDesktop.onLog((p) => appendLog(p.line));
+      const initial = await window.maowangDesktop.getState();
+      for (const id of ['studio', 'media']) {
+        for (const l of (initial.services[id].logs || [])) appendLog(l);
+      }
+      applyState(initial);
+    }
+
+    boot();
+  </script>
+</body>
+</html>

@@ -1,0 +1,1939 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>魔王工作台 · B站无水印下载 & 本地智能去水印</title>
+<style>
+  :root{
+    --bg:#0d0f13; --card:#161a21; --card2:#1c212a; --line:#262c37;
+    --tx:#e8ebf2; --dim:#8b93a5; --pink:#fb7299; --blue:#4aa8ff;
+    --ok:#3ddc97; --warn:#ffb454; --err:#ff5d5d;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; background:
+      radial-gradient(900px 500px at 12% -8%, rgba(251,114,153,.16), transparent 60%),
+      radial-gradient(800px 460px at 92% 4%, rgba(74,168,255,.12), transparent 62%),
+      var(--bg);
+    color:var(--tx); font:14px/1.6 "Segoe UI","Microsoft YaHei",system-ui,sans-serif;
+    min-height:100vh; padding:28px 18px 60px;
+  }
+  .wrap{max-width:960px;margin:0 auto}
+  header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:20px}
+  .brand{display:flex;align-items:center;gap:12px}
+  .dot{width:34px;height:34px;border-radius:10px;
+    background:linear-gradient(135deg,var(--pink),#ff9ec2);
+    display:grid;place-items:center;font-weight:800;color:#231018;font-size:15px}
+  h1{font-size:17px;margin:0;letter-spacing:.3px}
+  .sub{font-size:12px;color:var(--dim)}
+  .whoWrap{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+  .who{font-size:12px;color:var(--dim);text-align:right}
+  .who b{color:var(--tx);font-weight:600}
+  .btnAuth{height:32px;padding:0 13px;font-size:12px;border-radius:9px}
+
+  .tabs{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+  .tab{
+    background:var(--card);border:1px solid var(--line);color:var(--dim);
+    border-radius:11px;padding:9px 18px;font-size:13.5px;font-weight:600;cursor:pointer;transition:.15s;
+  }
+  .tab:hover{color:var(--tx);border-color:#3a4354;filter:none}
+  .tab.on{background:rgba(251,114,153,.12);border-color:var(--pink);color:var(--pink)}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;
+    padding:18px;margin-bottom:14px}
+  .row{display:flex;gap:10px;flex-wrap:wrap}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+  .grid3{display:grid;grid-template-columns:1.2fr 1fr .7fr;gap:10px;margin-top:10px}
+  .gridClip{display:grid;grid-template-columns:1fr 1fr 1.45fr;gap:10px;margin-top:10px}
+  .gridSrc{display:grid;grid-template-columns:1.65fr .85fr 1.3fr;gap:10px;margin-top:12px}
+  @media(max-width:720px){.grid2,.grid3,.gridClip,.gridSrc{grid-template-columns:1fr}}
+  label.lbl{display:block;font-size:11.5px;color:var(--dim);margin-bottom:4px}
+  input[type=text], input[type=number], select, textarea{
+    width:100%;background:var(--card2);border:1px solid var(--line);border-radius:11px;
+    color:var(--tx);padding:11px 13px;font-size:13.5px;outline:none;transition:.16s;
+    font-family:inherit;
+  }
+  .row > input[type=text]{flex:1;width:auto}
+  input:focus, select:focus, textarea:focus{border-color:var(--pink);box-shadow:0 0 0 3px rgba(251,114,153,.13)}
+  input::placeholder, textarea::placeholder{color:#5d6577}
+  button{
+    border:0;border-radius:11px;padding:0 22px;height:42px;font-size:14px;font-weight:600;
+    cursor:pointer;transition:.16s;color:#1a0d13;
+    background:linear-gradient(135deg,var(--pink),#ff9ec2);
+  }
+  button:hover{filter:brightness(1.07)}
+  button:disabled{opacity:.45;cursor:not-allowed;filter:none}
+  button.ghost{background:transparent;border:1px solid var(--line);color:var(--tx)}
+  button.ghost:hover{border-color:var(--pink);color:var(--pink)}
+  button.blue{background:linear-gradient(135deg,var(--blue),#84c7ff);color:#091423}
+  button.okbtn{background:linear-gradient(135deg,var(--ok),#7ef0c0);color:#062318}
+  button.linkBtn{background:transparent;border:0;color:var(--ok);padding:0 4px;height:auto;font-size:12px;font-weight:600;text-decoration:underline;cursor:pointer}
+  button.linkBtn:hover{filter:brightness(1.15)}
+  input:disabled{opacity:.45;cursor:not-allowed}
+
+  /* 结果卡 */
+  .info{display:flex;gap:16px}
+  .cover{width:132px;height:auto;max-height:190px;object-fit:cover;border-radius:10px;
+    background:var(--card2);flex:none;border:1px solid var(--line)}
+  .meta{flex:1;min-width:0}
+  .title{font-size:16px;font-weight:600;margin-bottom:6px;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .tags{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--dim);margin-bottom:12px}
+  .tags span b{color:var(--tx);font-weight:500}
+  .tiers{display:grid;grid-template-columns:repeat(auto-fill,minmax(196px,1fr));gap:9px}
+  .tier{
+    background:var(--card2);border:1.5px solid var(--line);border-radius:11px;
+    padding:11px 13px;cursor:pointer;transition:.14s;position:relative;
+  }
+  .tier:hover{border-color:#3a4354;transform:translateY(-1px)}
+  .tier.on{border-color:var(--pink);background:rgba(251,114,153,.09)}
+  .tier .q{font-weight:700;font-size:14px;display:flex;justify-content:space-between;align-items:center}
+  .tier .q em{font-style:normal;font-size:11px;color:var(--dim);font-weight:500}
+  .tier .d{font-size:11.5px;color:var(--dim);margin-top:3px;display:flex;align-items:center;justify-content:space-between;gap:6px}
+  .tier.on .q{color:var(--pink)}
+  .tierTag{font-size:10.5px;padding:1px 6px;border-radius:6px;background:rgba(255,255,255,.06);color:var(--dim);white-space:nowrap}
+  .tierTag.ok{background:rgba(61,220,151,.15);color:var(--ok);font-weight:600}
+  .sourceBanner{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:9px 12px;border-radius:10px;font-size:12.5px;margin-bottom:10px;border:1px solid var(--line);background:var(--card2);color:var(--dim)}
+  .sourceBanner b{font-weight:700}
+  .sourceBanner.ok{background:rgba(61,220,151,.10);border-color:rgba(61,220,151,.35);color:#b9f6dc}
+  .sourceBanner.ok b{color:var(--ok)}
+  .sourceBanner.warn{background:rgba(255,180,84,.08);border-color:rgba(255,180,84,.3);color:#f3d29c}
+  .sourceBanner.warn b{color:var(--warn)}
+  .opt{display:flex;align-items:center;gap:9px;margin-top:12px;font-size:13px;color:var(--dim);flex-wrap:wrap}
+  button.pill{background:transparent;border:1px solid var(--line);color:var(--dim);
+    border-radius:9px;padding:7px 13px;font-size:12.5px;font-weight:500;height:auto}
+  button.pill:hover{border-color:#3a4354;color:var(--tx);filter:none}
+  button.pill.on{border-color:var(--pink);color:var(--pink);
+    background:rgba(251,114,153,.10)}
+
+  /* 诊断 & 进度 & QA */
+  .diagBox{background:#0b0e13;border:1px solid var(--line);border-radius:11px;padding:12px 14px;
+    margin-top:12px;font-size:12.5px;color:#cdd6e6}
+  .badge{display:inline-block;padding:2px 9px;border-radius:99px;font-size:11.5px;font-weight:600;
+    background:rgba(74,168,255,.15);color:var(--blue)}
+  .badge.ok{background:rgba(61,220,151,.15);color:var(--ok)}
+  .badge.warn{background:rgba(255,180,84,.15);color:var(--warn)}
+  .bar{height:7px;border-radius:4px;background:#232935;overflow:hidden;margin:12px 0 8px}
+  .bar i{display:block;height:100%;width:0;border-radius:4px;
+    background:linear-gradient(90deg,var(--pink),var(--blue));transition:width .35s}
+  .stage{display:flex;justify-content:space-between;font-size:12.5px;color:var(--dim)}
+  .stage b{color:var(--tx);font-weight:600}
+  .logs{
+    margin-top:12px;background:#0a0c10;border:1px solid var(--line);border-radius:10px;
+    padding:10px 12px;height:150px;overflow-y:auto;font:12px/1.75 ui-monospace,Consolas,monospace;
+    color:#98a3b8;white-space:pre-wrap;word-break:break-all;
+  }
+  .done{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+    background:rgba(61,220,151,.08);border:1px solid rgba(61,220,151,.3);
+    border-radius:12px;padding:14px 16px;margin-top:12px}
+  .done .f{font-size:13px}
+  .done .f b{color:var(--ok)}
+  a.dl{background:linear-gradient(135deg,var(--ok),#7ef0c0);color:#062318;
+    text-decoration:none;padding:9px 18px;border-radius:10px;font-weight:700;font-size:13px;display:inline-block}
+  .dlList{display:flex;gap:8px;flex-wrap:wrap}
+  .err{background:rgba(255,93,93,.08);border:1px solid rgba(255,93,93,.3);
+    color:#ffb3b3;border-radius:12px;padding:12px 15px;font-size:13px;margin-top:12px}
+
+  .qaBox{margin-top:14px;border-top:1px solid var(--line);padding-top:14px}
+  .qaHead{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+  .qaMetrics{font-size:12px;color:var(--dim)}
+  .qaMetrics b{color:var(--tx)}
+  .qaImg{width:100%;max-width:100%;border-radius:10px;border:1px solid var(--line);background:#0a0c10;display:block;cursor:zoom-in}
+  .qaSelect{max-width:260px;padding:6px 10px;font-size:12px}
+  .miniNote{margin-top:8px;font-size:12px;color:var(--dim)}
+  .miniNote b{color:var(--tx)}
+  .btnSm{height:38px;padding:0 14px;font-size:12.5px}
+  .btnMini{height:32px;padding:0 11px;font-size:12px;border-radius:9px}
+  .wmChip{display:inline-flex;align-items:center;gap:7px;background:var(--card2);border:1px solid var(--line);border-radius:9px;padding:3px 8px 3px 4px;font-size:12px;color:var(--tx);margin-top:6px;max-width:100%}
+  .wmChip img{height:24px;max-width:96px;object-fit:contain;border-radius:5px;background:#111;border:1px solid var(--line)}
+  .wmChip .wmClear{background:transparent;border:0;color:var(--dim);padding:0 4px;height:auto;font-size:15px;line-height:1}
+  .wmChip .wmClear:hover{color:var(--err);filter:none}
+  .subHint{font-size:11.5px;color:var(--dim);margin-top:7px;line-height:1.5}
+  .modalMask{position:fixed;inset:0;background:rgba(6,8,12,.88);z-index:999;display:grid;place-items:center;padding:24px;cursor:zoom-out}
+  .modalMask img{max-width:96vw;max-height:92vh;border-radius:10px;border:1px solid var(--line)}
+
+  .authMask{position:fixed;inset:0;background:rgba(6,8,12,.82);backdrop-filter:blur(4px);z-index:1000;display:grid;place-items:center;padding:18px}
+  .authCard{width:min(460px,95vw);background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:0 22px 60px rgba(0,0,0,.55);cursor:default}
+  .authHead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+  .authHead h2{margin:0;font-size:15.5px;font-weight:700}
+  .authClose{background:transparent;border:1px solid var(--line);color:var(--dim);width:30px;height:30px;padding:0;border-radius:8px;font-size:17px;line-height:1}
+  .authClose:hover{border-color:var(--pink);color:var(--pink);filter:none}
+  .authTabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+  .authTab{background:var(--card2);border:1px solid var(--line);color:var(--dim);height:36px;padding:0 12px;border-radius:10px;font-size:13px;font-weight:600}
+  .authTab:hover{color:var(--tx);border-color:#3a4354;filter:none}
+  .authTab.on{background:rgba(251,114,153,.13);border-color:var(--pink);color:var(--pink)}
+  .qrArea{display:flex;flex-direction:column;align-items:center;text-align:center;padding:8px 0 4px}
+  .qrBox{position:relative;width:216px;height:216px;background:#fff;border-radius:12px;padding:10px;display:grid;place-items:center;box-shadow:0 6px 24px rgba(0,0,0,.35)}
+  .qrBox img{width:196px;height:196px;display:block;image-rendering:pixelated}
+  .qrOverlay{position:absolute;inset:0;border-radius:12px;background:rgba(13,15,19,.88);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:14px;color:var(--tx);font-size:13px;font-weight:600}
+  .qrStatus{margin-top:12px;font-size:13px;color:var(--tx);min-height:20px}
+  .qrStatus.ok{color:var(--ok);font-weight:600}
+  .qrStatus.warn{color:var(--warn);font-weight:600}
+  .qrStatus.err{color:var(--err)}
+  .qrSub{margin-top:4px;font-size:11.5px;color:var(--dim)}
+  .authHint{font-size:12px;color:var(--dim);line-height:1.65;margin-bottom:10px;background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:9px 11px}
+  .authHint b{color:var(--tx)}
+  textarea.cookieInput{width:100%;min-height:118px;resize:vertical;background:#0a0c10;border:1px solid var(--line);border-radius:11px;color:var(--tx);padding:10px 12px;font:12px/1.5 ui-monospace,Consolas,monospace;outline:none;transition:.16s}
+  textarea.cookieInput:focus{border-color:var(--pink);box-shadow:0 0 0 3px rgba(251,114,153,.13)}
+  .authMsg{margin-top:9px;font-size:12.5px;min-height:18px;color:var(--dim)}
+  .authMsg.ok{color:var(--ok)}
+  .authMsg.err{color:var(--err)}
+  .authActions{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;flex-wrap:wrap}
+
+  /* 批量寻源审核卡片 */
+  .srcStats{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;font-size:12px;color:var(--dim)}
+  .srcStatPill{background:var(--card2);border:1px solid var(--line);border-radius:9px;padding:4px 10px}
+  .srcStatPill b{color:var(--tx)}
+  .srcTips{margin-top:10px;padding:9px 12px;border-radius:10px;background:rgba(255,180,84,.08);border:1px solid rgba(255,180,84,.28);color:#f3d29c;font-size:12px;line-height:1.5}
+  .srcBuckets{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;font-size:11.5px;color:var(--dim)}
+  .srcBuckets span{background:#0f1319;border:1px solid var(--line);border-radius:7px;padding:3px 8px}
+  .srcFilterRow{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+  .candCard{display:grid;grid-template-columns:340px 1fr;gap:14px;background:var(--card2);border:1px solid var(--line);border-radius:13px;padding:12px;margin-bottom:10px}
+  @media(max-width:780px){.candCard{grid-template-columns:1fr}}
+  .candThumb{width:100%;border-radius:9px;border:1px solid var(--line);background:#090b0e;cursor:zoom-in;display:block}
+  .candVideo{width:100%;max-height:215px;border-radius:9px;border:1px solid var(--line);background:#000;display:block}
+  .candMediaTools{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+  .btnTiny{height:27px;padding:0 9px;font-size:11.5px;border-radius:7px}
+  .candUrlRow{display:flex;align-items:center;gap:8px;margin-top:6px;padding:5px 9px;background:#0d1117;border:1px solid var(--line);border-radius:8px;font-size:12px;min-width:0}
+  .candUrlRow a{color:var(--blue);text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;font-family:ui-monospace,Consolas,monospace}
+  .candUrlRow a:hover{text-decoration:underline}
+  .btnCopyMini{height:24px;padding:0 8px;font-size:11px;border-radius:6px;flex:none}
+  .vidModalCard{width:min(1180px,95vw);max-height:92vh;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;box-shadow:0 24px 64px rgba(0,0,0,.72);display:flex;flex-direction:column;gap:10px;cursor:default}
+  .vidModalHead{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .vidModalHead h3{margin:0;font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .vidModalPlayer{width:100%;max-height:74vh;background:#000;border-radius:10px;border:1px solid var(--line)}
+  .vidModalFoot{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:12px}
+  .srcImportBox{margin-top:11px;padding-top:10px;border-top:1px dashed var(--line)}
+  .candMeta h3{margin:0 0 5px;font-size:14px;line-height:1.4}
+  .candBadges{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 9px;font-size:11.5px}
+  .candGrid{display:grid;grid-template-columns:repeat(4,minmax(72px,1fr));gap:8px;margin:8px 0}
+  @media(max-width:780px){.candGrid{grid-template-columns:repeat(2,1fr)}}
+  .candGrid input{padding:7px 9px;font-size:12.5px;border-radius:8px}
+  .candActions{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+  .btnXs{height:31px;padding:0 12px;font-size:12px;border-radius:8px}
+
+  .hide{display:none!important}
+  .pulse{animation:pl 1.4s ease-in-out infinite}
+  @keyframes pl{0%,100%{opacity:1}50%{opacity:.45}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="brand">
+      <div class="dot">魔</div>
+      <div>
+        <h1>B站 &amp; AI 去水印</h1>
+        <div class="sub">TV 无水印自动寻源 · DASH 原流下载 · Temporal+LaMa 智能去水印 · 自动 QA 质检</div>
+      </div>
+    </div>
+    <div class="whoWrap">
+      <div class="who" id="who">检查登录态…</div>
+      <button class="ghost btnAuth" id="btnOpenAuth" type="button" onclick="openAuthModal('qr')">扫码 / 贴 Cookie</button>
+    </div>
+  </header>
+
+  <div class="tabs">
+    <button class="tab on" id="tabBili" onclick="switchMode('bili')">B站链接下载去水印</button>
+    <button class="tab" id="tabLocal" onclick="switchMode('local')">本地视频 / 目录去水印</button>
+    <button class="tab" id="tabClip" onclick="switchMode('clip')">视频片段截取（不去水印）</button>
+    <button class="tab" id="tabSourcing" onclick="switchMode('sourcing')">批量寻源工作台</button>
+  </div>
+
+  <!-- Tab 1: B站链接 -->
+  <div id="paneBili">
+    <div class="card">
+      <div class="row">
+        <input id="url" type="text" spellcheck="false"
+               placeholder="粘贴 B站 链接 / BV号 / 短链 / 番剧 ep 号">
+        <button id="btnProbe">解析</button>
+      </div>
+    </div>
+
+    <div class="card hide" id="cardInfo">
+      <div class="info">
+        <img class="cover" id="cover" alt="">
+        <div class="meta">
+          <div class="title" id="title"></div>
+          <div class="tags">
+            <span>UP <b id="up"></b></span>
+            <span>时长 <b id="dur"></b></span>
+            <span>BV <b id="bv"></b></span>
+          </div>
+          <div class="sourceBanner hide" id="biliSourceBanner"></div>
+          <div class="tiers" id="tiers"></div>
+          <div class="opt">
+            <button class="pill on" id="btnFix">去水印：开（擦除画面已烧入水印）</button>
+            <select id="biliMode" style="width:auto;padding:7px 11px;font-size:12.5px">
+              <option value="auto">去水印路线: auto（自动路由）</option>
+              <option value="temporal">去水印路线: temporal（移动镜头光流+LaMa兜底）</option>
+              <option value="lama">去水印路线: lama（静止机位 AI 补全）</option>
+              <option value="unblend">去水印路线: unblend（纯反混合极速）</option>
+            </select>
+            <input id="biliBox" type="text" placeholder="可选框 X Y W H" style="width:132px;padding:7px 10px;font-size:12.5px">
+            <button class="ghost btnMini" id="btnBiliWmImg" type="button" title="上传或 Ctrl+V 粘贴水印截图，自动定位并擦除">上传水印图</button>
+            <input id="fileBiliWm" type="file" accept="image/*" class="hide">
+          </div>
+          <div id="biliWmChip" class="wmChip hide">
+            <img id="biliWmThumb" alt="水印图">
+            <span id="biliWmText">已传水印图（下载后自动匹配定位）</span>
+            <button class="wmClear" type="button" title="清除水印图" onclick="clearWmTemplate('bili')">×</button>
+          </div>
+          <div class="subHint">提示：解析时已自动探测 B站 TV 端 100070 无水印源；命中会显示「✓ 已找到 B站原生无水印源」并自动跳过 AI 去水印直接无损下载；未命中时可用下方路线擦除角标（支持 Ctrl+V 粘贴水印截图）。</div>
+          <div class="row" style="margin-top:11px;align-items:center">
+            <label class="lbl" style="margin:0;white-space:nowrap">保存目录</label>
+            <input id="biliOut" type="text" placeholder="默认 程序目录\下载" style="padding:8px 11px;font-size:12.5px">
+            <button class="ghost btnMini" id="btnPickBiliOutDir" type="button">浏览</button>
+          </div>
+          <div class="row" style="margin-top:13px">
+            <button id="btnStart">开始下载</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tab 2: 本地视频 / 目录去水印 -->
+  <div id="paneLocal" class="hide">
+    <div class="card">
+      <div class="row">
+        <input id="localPath" type="text" spellcheck="false"
+               placeholder="输入或右侧选择本地视频/文件夹，例如 程序目录\下载\示例视频.mp4">
+        <button class="ghost btnSm" id="btnPickVideo" type="button">选择视频</button>
+        <button class="ghost btnSm hide" id="btnPickKd" type="button" title="直接打开默认下载目录选择视频">默认下载目录</button>
+        <button class="ghost btnSm" id="btnPickDir" type="button">选择文件夹</button>
+        <button class="ghost" id="btnLocalInspect" type="button">检测诊断</button>
+        <button class="blue" id="btnLocalStart" type="button">开始去水印</button>
+      </div>
+      <div class="miniNote hide" id="localPickNote"></div>
+      <div class="grid3">
+        <div>
+          <label class="lbl">输出路径 / 输出目录（留空自动生成 *_无水印.mp4）</label>
+          <div class="row" style="gap:6px">
+            <input id="localOut" type="text" placeholder="可选，留空自动生成">
+            <button class="ghost btnSm" id="btnPickOutDir" type="button">浏览</button>
+          </div>
+        </div>
+        <div>
+          <label class="lbl">修复路线</label>
+          <select id="localMode">
+            <option value="auto">auto（自动识别位移与透明度）</option>
+            <option value="temporal">temporal（移动镜头高保真光流+LaMa兜底）</option>
+            <option value="lama">lama（静态机位/不透明水印语义修复）</option>
+            <option value="unblend">unblend（纯反混合极速）</option>
+          </select>
+        </div>
+        <div>
+          <label class="lbl">画质 CRF（越小越好）</label>
+          <input id="localCrf" type="number" value="16" min="10" max="28">
+        </div>
+      </div>
+      <div class="grid3">
+        <div>
+          <label class="lbl">可选：仅处理片段 开始时间 (如 0:15 或 15)</label>
+          <input id="localStart" type="text" placeholder="留空则从头开始">
+        </div>
+        <div>
+          <label class="lbl">可选：结束时间 (如 0:45 或 45)</label>
+          <input id="localEnd" type="text" placeholder="留空则到视频结尾">
+        </div>
+        <div>
+          <label class="lbl">可选：水印框 (X Y W H) / 水印图</label>
+          <div class="row" style="gap:6px;align-items:center">
+            <input id="localBox" type="text" placeholder="留空自动检测，或右侧传图" style="min-width:0">
+            <button class="ghost btnSm" id="btnLocalWmImg" type="button" style="white-space:nowrap" title="上传或 Ctrl+V 粘贴水印截图，自动识别框选位置">上传水印图</button>
+            <input id="fileLocalWm" type="file" accept="image/*" class="hide">
+          </div>
+          <div id="localWmChip" class="wmChip hide">
+            <img id="localWmThumb" alt="水印图">
+            <span id="localWmText">已传水印图</span>
+            <button class="wmClear" type="button" title="清除水印图" onclick="clearWmTemplate('local')">×</button>
+          </div>
+        </div>
+      </div>
+      <div class="opt" style="margin-top:12px;justify-content:space-between">
+        <div class="row" style="gap:9px">
+          <button class="pill" id="btnRecursive" type="button">目录递归子文件夹：关</button>
+          <button class="pill on" id="btnLocalQa" type="button">自动 QA 质检图：开</button>
+        </div>
+        <span style="font-size:12px;color:var(--dim)">只想剪出片段、不需要去水印？<button class="linkBtn" type="button" onclick="transferLocalToClip()">转到「视频片段截取」→</button></span>
+      </div>
+      <div class="diagBox hide" id="localDiag"></div>
+    </div>
+  </div>
+
+  <!-- Tab 3: 视频片段截取（不去水印） -->
+  <div id="paneClip" class="hide">
+    <div class="card">
+      <div class="row">
+        <input id="clipPath" type="text" spellcheck="false"
+               placeholder="输入或右侧选择要截取的本地视频，例如 程序目录\下载\视频.mp4">
+        <button class="ghost btnSm" id="btnClipPickVideo" type="button">选择视频</button>
+        <button class="ghost btnSm hide" id="btnClipPickKd" type="button" title="直接打开默认下载目录选择视频">默认下载目录</button>
+        <button class="okbtn" id="btnClipStart" type="button">一键截取导出</button>
+      </div>
+      <div class="miniNote hide" id="clipMetaNote"></div>
+      <div class="gridClip">
+        <div>
+          <label class="lbl">开始时间 (如 0:15 或 15)</label>
+          <input id="clipStart" type="text" placeholder="留空则从视频开头截取">
+        </div>
+        <div>
+          <label class="lbl">结束时间 (如 0:45 或 45)</label>
+          <input id="clipEnd" type="text" placeholder="留空则截取到视频结尾">
+        </div>
+        <div>
+          <label class="lbl">剪裁模式（不去水印 · 纯导出片段）</label>
+          <select id="clipTrimMode">
+            <option value="accurate">精确帧剪裁（默认 · 严格按时间点）</option>
+            <option value="lossless">极速无损直剪（不重编码 · 秒级出片）</option>
+          </select>
+        </div>
+      </div>
+      <div class="grid2">
+        <div>
+          <label class="lbl">输出路径 / 目录（留空自动生成 *_片段_XXs-YYs.mp4）</label>
+          <div class="row" style="gap:6px">
+            <input id="clipOut" type="text" placeholder="可选，留空自动保存到原视频同目录">
+            <button class="ghost btnSm" id="btnClipPickOutDir" type="button">浏览</button>
+          </div>
+        </div>
+        <div>
+          <label class="lbl">画质 CRF（精确帧剪裁有效，越小越清晰）</label>
+          <input id="clipCrf" type="number" value="15" min="10" max="28">
+        </div>
+      </div>
+      <div class="subHint">说明：本页签专用于纯剪辑导出，完全跳过 AI 去水印与 QA 耗时流程。<b>精确帧剪裁</b> 毫秒级对齐输入起止时间（支持秒数、MM:SS、HH:MM:SS）；<b>极速无损直剪</b> 直接拷贝原音视频流，秒级完成但起点会吸附到最近关键帧。</div>
+    </div>
+  </div>
+
+  <!-- Tab 4: 批量寻源工作台 -->
+  <div id="paneSourcing" class="hide">
+    <div class="card">
+      <div class="row" style="align-items:center">
+        <input id="srcXlsx" type="text" spellcheck="false" value="" placeholder="作业台账 Excel 路径（导入查重库与配额缺口）">
+        <input id="srcCollector" type="text" value="" placeholder="采集人(留空全表)" title="过滤仅属于你的分配行，配合最新台账使用" style="width:126px;flex:none">
+        <button class="ghost btnSm" id="btnSrcSync" type="button">同步台账查重库</button>
+        <button class="ghost btnSm" id="btnSrcOpenOut" type="button">打开导出目录</button>
+        <button class="ghost btnSm" id="btnSrcCleanCache" type="button">清理已淘汰缓存</button>
+      </div>
+      <div class="srcStats" id="srcStatsBar">等待同步寻源台账…</div>
+
+      <div class="gridSrc">
+        <div>
+          <label class="lbl">采集类目（优先展示有缺口的类目）</label>
+          <select id="srcCategory"></select>
+        </div>
+        <div>
+          <label class="lbl">目标时长档位</label>
+          <select id="srcBucket">
+            <option value="auto">自动补最大缺口档位</option>
+            <option value="4-10s">4-10s</option>
+            <option value="10-20s">10-20s</option>
+            <option value="20-30s">20-30s</option>
+            <option value="30-40s">30-40s</option>
+          </select>
+        </div>
+        <div>
+          <label class="lbl">本轮检索并自动体检数量 (B站为主)</label>
+          <div class="row" style="gap:8px;flex-wrap:nowrap">
+            <input id="srcCount" type="number" value="4" min="1" max="15" style="width:90px;flex:none">
+            <button class="okbtn" id="btnSrcSearch" type="button" style="flex:1">一键搜索 + 自动体检推荐</button>
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-top:10px">
+        <label class="lbl">搜索关键词（逗号分隔，已按类目自动预填；AI/延时/历史重复 UP 主与链接自动跳过）</label>
+        <input id="srcKeywords" type="text" placeholder="可修改或追加搜索词，逗号分隔">
+      </div>
+      <div class="srcBuckets hide" id="srcCatBuckets"></div>
+      <div class="srcTips hide" id="srcCatTips"></div>
+
+      <details class="srcImportBox">
+        <summary style="cursor:pointer;font-size:12.5px;color:var(--dim);user-select:none">
+          + 导入本地 / 抖音快手下载目录进同一套硬门槛体检池（次选平台补充）
+        </summary>
+        <div class="grid2" style="margin-top:9px;align-items:end">
+          <div>
+            <label class="lbl">本地视频文件或目录（支持抖音/快手下载工具导出目录）</label>
+            <div class="row" style="gap:6px">
+              <input id="srcImportPath" type="text" placeholder="选择本地视频文件或目录，例如 程序目录\下载">
+              <button class="ghost btnSm" id="btnSrcPickFile" type="button">选视频</button>
+              <button class="ghost btnSm" id="btnSrcPickDir" type="button">选目录</button>
+              <button class="ghost btnSm" id="btnSrcPickKd" type="button">抖快目录</button>
+            </div>
+          </div>
+          <div>
+            <label class="lbl">可选：对应源链接列表（每行一个，用于查重与台账回填；不填按本地文件入池）</label>
+            <div class="row" style="gap:6px;align-items:flex-end">
+              <textarea id="srcImportUrls" rows="2" placeholder="可选：粘贴对应抖音/快手源链接，一行一条" style="flex:1;resize:vertical;padding:8px 11px;font-size:12.5px"></textarea>
+              <button class="okbtn btnSm" id="btnSrcImport" type="button" style="height:40px">导入体检</button>
+            </div>
+          </div>
+        </div>
+      </details>
+    </div>
+
+    <div class="card">
+      <div class="srcFilterRow">
+        <div class="row" style="gap:6px">
+          <button class="pill on" id="btnFilterPending" type="button" onclick="setSrcFilter('pending')">待审核过检候选</button>
+          <button class="pill" id="btnFilterApproved" type="button" onclick="setSrcFilter('approved')">已确认待导出</button>
+          <button class="pill" id="btnFilterExported" type="button" onclick="setSrcFilter('exported')">已导出成片</button>
+          <button class="pill" id="btnFilterRejected" type="button" onclick="setSrcFilter('rejected_qa')">自动淘汰记录</button>
+        </div>
+        <div class="row" style="gap:8px">
+          <button class="ghost btnSm" type="button" onclick="loadSrcCandidates()">刷新列表</button>
+          <button class="okbtn btnSm hide" id="btnSrcApproveAll" type="button">全选通过</button>
+          <button class="blue btnSm" id="btnSrcExportAll" type="button">一键批量导出已确认 (0)</button>
+        </div>
+      </div>
+      <div id="srcCandList"><div class="subHint">先选择类目并点击「一键搜索 + 自动体检推荐」，过检后的推荐切片会显示在这里供快速确认。</div></div>
+    </div>
+  </div>
+
+  <!-- 任务进度与 QA 质检预览 -->
+  <div class="card hide" id="cardJob">
+    <div class="stage"><b id="stageName">准备中</b><span id="stagePct">0%</span></div>
+    <div class="bar"><i id="bar"></i></div>
+    <div class="stage"><span id="jobMsg"></span><span id="jobTime"></span></div>
+    <div class="logs" id="logs"></div>
+    <div class="err hide" id="errBox"></div>
+    <div class="done hide" id="doneBox">
+      <div class="f"><b>✓ 完成</b> &nbsp;<span id="fileName"></span></div>
+      <div class="dlList" id="dlList"></div>
+    </div>
+    <div class="qaBox hide" id="qaBox">
+      <div class="qaHead">
+        <div>
+          <strong>QA 质检对照图（Before | After）</strong>
+          <span class="badge" id="qaBadge" style="margin-left:8px">-</span>
+        </div>
+        <select class="qaSelect hide" id="qaSelect" onchange="renderQaIndex(this.value)"></select>
+      </div>
+      <div class="qaMetrics" id="qaMetrics"></div>
+      <img class="qaImg" id="qaImg" alt="QA Before/After 对比图" title="点击放大查看" style="margin-top:8px">
+    </div>
+  </div>
+
+</div>
+
+<div class="modalMask hide" id="qaModal" onclick="this.classList.add('hide')">
+  <img id="qaModalImg" alt="QA 对比大图">
+</div>
+
+<div class="modalMask hide" id="vidModal" style="cursor:default" onclick="if(event.target===this) closeVideoModal()">
+  <div class="vidModalCard" role="dialog" aria-modal="true" aria-labelledby="vidModalTitle">
+    <div class="vidModalHead">
+      <h3 id="vidModalTitle">视频大屏试看</h3>
+      <div class="row" style="gap:6px;flex:none">
+        <button class="ghost btnTiny" type="button" onclick="seekModalSeg(false)">▶ 切片起点</button>
+        <button class="ghost btnTiny" type="button" onclick="seekModalSeg(true)">🔈 结尾3秒</button>
+        <button class="ghost btnTiny" type="button" onclick="requestModalFullscreen()">⛶ 系统全屏</button>
+        <button class="authClose" type="button" title="关闭 (Esc)" onclick="closeVideoModal()">×</button>
+      </div>
+    </div>
+    <video id="vidModalPlayer" class="vidModalPlayer" controls playsinline></video>
+    <div class="vidModalFoot">
+      <div class="row" style="gap:8px;flex:1;min-width:0;align-items:center">
+        <span style="color:var(--dim);flex:none">原链接：</span>
+        <a id="vidModalLink" href="#" target="_blank" rel="noopener noreferrer" style="color:var(--blue);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:ui-monospace,Consolas,monospace"></a>
+      </div>
+      <button class="ghost btnTiny" id="btnVidModalCopy" type="button" onclick="copyFromAttr(this)">📋 复制原链接</button>
+    </div>
+  </div>
+</div>
+
+<div class="authMask hide" id="authModal" onclick="if(event.target===this) closeAuthModal()">
+  <div class="authCard" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+    <div class="authHead">
+      <h2 id="authTitle">B站账号登录（解锁 1080P+ / 4K / 大会员画质）</h2>
+      <button class="authClose" type="button" title="关闭" onclick="closeAuthModal()">×</button>
+    </div>
+    <div class="authTabs">
+      <button class="authTab on" id="authTabQr" type="button" onclick="switchAuthTab('qr')">手机 B 站扫码登录</button>
+      <button class="authTab" id="authTabCookie" type="button" onclick="switchAuthTab('cookie')">粘贴 Cookie / cURL</button>
+    </div>
+
+    <div id="authPaneQr">
+      <div class="qrArea">
+        <div class="qrBox">
+          <img id="qrImg" alt="B站登录二维码" class="hide">
+          <div id="qrLoading" style="color:#5d6577;font-size:12.5px">正在生成二维码…</div>
+          <div class="qrOverlay hide" id="qrOverlay">
+            <span id="qrOverlayText">二维码已过期</span>
+            <button class="btnSm" type="button" onclick="loadQrCode()">刷新二维码</button>
+          </div>
+        </div>
+        <div class="qrStatus" id="qrStatus">请使用手机「哔哩哔哩」App 扫一扫</div>
+        <div class="qrSub" id="qrSub">扫码确认后自动写入 cookie_v.txt，无需重启客户端</div>
+        <div class="row" style="margin-top:12px;justify-content:center">
+          <button class="ghost btnSm" id="btnRefreshQr" type="button" onclick="loadQrCode()">刷新二维码</button>
+          <button class="ghost btnSm hide" id="btnQrLogout" type="button" onclick="logoutCookie()">退出当前账号</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="authPaneCookie" class="hide">
+      <div class="authHint">
+        <b>获取方式：</b>浏览器登录 <b>bilibili.com</b> → 按 <b>F12</b> 打开 Network → 刷新后点任意请求（如 <code>nav</code>）→ 复制 <b>Cookie</b> 值，或直接右键 <b>复制为 cURL (cmd / bash)</b>。<br>
+        也支持直接粘贴 Netscape <code>cookies.txt</code> 或 Cookie-Editor JSON。
+      </div>
+      <textarea class="cookieInput" id="cookieInput" spellcheck="false"
+                placeholder="粘贴 Cookie 字符串（SESSDATA=...; bili_jct=...）、整段 curl 命令、Request Headers 或 cookies.txt 内容"></textarea>
+      <div class="authMsg" id="cookieMsg"></div>
+      <div class="authActions">
+        <button class="ghost btnSm hide" id="btnLogout" type="button" onclick="logoutCookie()">退出当前账号</button>
+        <div class="row" style="margin-left:auto">
+          <button class="ghost btnSm" type="button" onclick="closeAuthModal()">取消</button>
+          <button class="btnSm" id="btnSaveCookie" type="button" onclick="savePastedCookie()">验证并保存登录</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+let cur = null, selQn = null, fixOn = true, forceFixAfterClean = false, jobId = null, timer = null;
+let localRecursive = false, localQaOn = true, lastQaItems = [];
+let authTab = 'qr', qrKey = null, qrTimer = null, qrExpiresAt = 0, lastAuthLogin = false, kdDownloadDir = '';
+let biliWmToken = '', localWmToken = '', localBoxAutoFromTpl = false, defaultBiliOut = '';
+let srcInited = false, srcCategories = [], srcFilter = 'pending', srcExportDir = '';
+
+function escHtml(s){
+  return String(s == null ? '' : s)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+
+const STAGE = {
+  queued:'排队中', probe:'解析/探测', trim:'截取导出片段',
+  sourcing_search:'批量寻源与自动体检', sourcing_export:'批量切片导出',
+  download:'下载', merge:'合并',
+  detect:'检测水印与路由', fix:'去水印修复', done:'完成', error:'失败'
+};
+
+function fmtDurSec(sec){
+  const s = Number(sec || 0);
+  if(!Number.isFinite(s) || s <= 0) return '';
+  const mins = Math.floor(s / 60);
+  const rem = (s - mins * 60).toFixed(1).replace(/\.0$/, '');
+  const pad = rem.split('.')[0].length < 2 ? '0' + rem : rem;
+  return mins >= 60
+    ? `${Math.floor(mins/60)}:${String(mins%60).padStart(2,'0')}:${pad} (${s.toFixed(1)}s)`
+    : `${mins}:${pad} (${s.toFixed(1)}s)`;
+}
+
+function switchMode(tab){
+  $('#tabBili').classList.toggle('on', tab === 'bili');
+  $('#tabLocal').classList.toggle('on', tab === 'local');
+  $('#tabClip').classList.toggle('on', tab === 'clip');
+  $('#tabSourcing').classList.toggle('on', tab === 'sourcing');
+  $('#paneBili').classList.toggle('hide', tab !== 'bili');
+  $('#paneLocal').classList.toggle('hide', tab !== 'local');
+  $('#paneClip').classList.toggle('hide', tab !== 'clip');
+  $('#paneSourcing').classList.toggle('hide', tab !== 'sourcing');
+  if(tab === 'clip' && !$('#clipPath').value.trim()){
+    const lp = $('#localPath').value.trim();
+    if(lp && /\.[a-z0-9]{2,5}$/i.test(lp)){
+      $('#clipPath').value = lp;
+      if(!$('#clipStart').value.trim()) $('#clipStart').value = $('#localStart').value.trim();
+      if(!$('#clipEnd').value.trim()) $('#clipEnd').value = $('#localEnd').value.trim();
+      loadVideoMetaNote(lp, '#clipMetaNote', '已带入本地视频：', '填写下方起止时间后点击「一键截取导出」');
+    }
+  }
+  if(tab === 'sourcing' && !srcInited){
+    srcInited = true;
+    refreshSourcingSummary();
+  }
+}
+
+/* 登录态 */
+async function refreshStatus(){
+  try{
+    const r = await fetch('/api/status', {cache:'no-store'});
+    const d = await r.json();
+    lastAuthLogin = Boolean(d.login);
+    const btn = $('#btnOpenAuth');
+    if(d.login){
+      const vipTxt = d.vip ? (escHtml(d.vip_label) || '大会员') : '普通账号';
+      $('#who').innerHTML = `已登录 <b>${escHtml(d.uname)}</b> · ${vipTxt}`;
+      btn.textContent = '切换账号 / 扫码';
+      btn.className = 'ghost btnAuth';
+    } else {
+      $('#who').innerHTML = d.cookie_invalid
+        ? `<span style="color:#ff5d5d">Cookie 已过期 · B站上限 480P（本地去水印不受限）</span>`
+        : `<span style="color:#ffb454">未登录 · B站上限 480P（本地去水印不受限）</span>`;
+      btn.textContent = '扫码 / 贴 Cookie 登录';
+      btn.className = 'btnAuth';
+    }
+    const showLogout = Boolean(d.login || d.has_cookie);
+    $('#btnLogout').classList.toggle('hide', !showLogout);
+    $('#btnQrLogout').classList.toggle('hide', !showLogout);
+    kdDownloadDir = d.kd_download_dir || '';
+    $('#btnPickKd').classList.toggle('hide', !kdDownloadDir);
+    $('#btnClipPickKd').classList.toggle('hide', !kdDownloadDir);
+    defaultBiliOut = d.bili_outdir || '';
+    if(defaultBiliOut && !$('#biliOut').value.trim()){
+      $('#biliOut').value = defaultBiliOut;
+    }
+    return d;
+  }catch(_){
+    $('#who').textContent = '服务未连接';
+    return null;
+  }
+}
+refreshStatus();
+
+function stopQrPolling(){
+  if(qrTimer){ clearTimeout(qrTimer); qrTimer = null; }
+}
+
+function openAuthModal(tab='qr'){
+  $('#authModal').classList.remove('hide');
+  $('#cookieMsg').textContent = '';
+  $('#cookieMsg').className = 'authMsg';
+  switchAuthTab(tab);
+}
+
+function closeAuthModal(){
+  stopQrPolling();
+  qrKey = null;
+  $('#authModal').classList.add('hide');
+}
+
+function switchAuthTab(tab){
+  authTab = tab;
+  const isQr = tab === 'qr';
+  $('#authTabQr').classList.toggle('on', isQr);
+  $('#authTabCookie').classList.toggle('on', !isQr);
+  $('#authPaneQr').classList.toggle('hide', !isQr);
+  $('#authPaneCookie').classList.toggle('hide', isQr);
+  if(isQr){
+    loadQrCode();
+  } else {
+    stopQrPolling();
+    setTimeout(() => $('#cookieInput').focus(), 40);
+  }
+}
+
+async function onAuthSuccess(){
+  await refreshStatus();
+  if(cur && $('#url').value.trim() && !$('#cardInfo').classList.contains('hide') && !$('#btnProbe').disabled){
+    $('#btnProbe').click();
+  }
+  setTimeout(closeAuthModal, 750);
+}
+
+async function loadQrCode(){
+  stopQrPolling();
+  qrKey = null;
+  $('#qrImg').classList.add('hide');
+  $('#qrLoading').classList.remove('hide');
+  $('#qrOverlay').classList.add('hide');
+  $('#qrStatus').className = 'qrStatus';
+  $('#qrStatus').textContent = '正在获取 B 站登录二维码…';
+  $('#qrSub').textContent = '扫码确认后自动写入 cookie_v.txt，无需重启客户端';
+
+  try{
+    const r = await fetch('/api/auth/qr/generate', {method:'POST'});
+    const d = await r.json();
+    if(!r.ok) throw new Error(d.error || '生成二维码失败');
+    if($('#authModal').classList.contains('hide') || authTab !== 'qr') return;
+    qrKey = d.qrcode_key;
+    qrExpiresAt = Date.now() + (d.expires_in || 180) * 1000;
+    $('#qrImg').src = d.qr_data_url;
+    $('#qrImg').classList.remove('hide');
+    $('#qrLoading').classList.add('hide');
+    $('#qrStatus').textContent = '请使用手机「哔哩哔哩」App 扫一扫';
+    pollQrLoop(qrKey);
+  }catch(e){
+    $('#qrLoading').classList.add('hide');
+    $('#qrOverlay').classList.remove('hide');
+    $('#qrOverlayText').textContent = '获取失败';
+    $('#qrStatus').className = 'qrStatus err';
+    $('#qrStatus').textContent = e.message;
+  }
+}
+
+async function pollQrLoop(key){
+  if(!key || key !== qrKey || authTab !== 'qr' || $('#authModal').classList.contains('hide')) return;
+  try{
+    const r = await fetch('/api/auth/qr/poll?qrcode_key=' + encodeURIComponent(key), {cache:'no-store'});
+    const d = await r.json();
+    if(key !== qrKey || authTab !== 'qr' || $('#authModal').classList.contains('hide')) return;
+    if(!r.ok) throw new Error(d.error || '轮询失败');
+
+    if(d.status === 'success'){
+      stopQrPolling();
+      $('#qrStatus').className = 'qrStatus ok';
+      $('#qrStatus').textContent = `✓ 登录成功：${d.uname || ''}${d.vip ? '（大会员）' : ''}`;
+      $('#qrSub').textContent = '已自动保存登录凭证，正在刷新状态…';
+      await onAuthSuccess();
+      return;
+    }
+    if(d.status === 'scanned'){
+      $('#qrStatus').className = 'qrStatus warn';
+      $('#qrStatus').textContent = d.message || '已扫码，请在手机上点击「确认登录」';
+    } else if(d.status === 'expired'){
+      stopQrPolling();
+      $('#qrOverlay').classList.remove('hide');
+      $('#qrOverlayText').textContent = '二维码已过期';
+      $('#qrStatus').className = 'qrStatus warn';
+      $('#qrStatus').textContent = d.message || '二维码已过期，请点击刷新';
+      return;
+    } else if(d.status === 'unscanned'){
+      const left = Math.max(0, Math.ceil((qrExpiresAt - Date.now()) / 1000));
+      $('#qrStatus').className = 'qrStatus';
+      $('#qrStatus').textContent = d.message || '请使用手机「哔哩哔哩」App 扫一扫';
+      $('#qrSub').textContent = left > 0 ? `有效期剩余约 ${left}s · 扫码确认后自动保存` : '即将过期，如失效请点刷新';
+    } else {
+      stopQrPolling();
+      $('#qrStatus').className = 'qrStatus err';
+      $('#qrStatus').textContent = d.message || '扫码状态异常';
+      return;
+    }
+    qrTimer = setTimeout(() => pollQrLoop(key), 1800);
+  }catch(e){
+    if(key !== qrKey || authTab !== 'qr' || $('#authModal').classList.contains('hide')) return;
+    $('#qrStatus').className = 'qrStatus err';
+    $('#qrStatus').textContent = e.message;
+    qrTimer = setTimeout(() => pollQrLoop(key), 3000);
+  }
+}
+
+async function savePastedCookie(){
+  const raw = $('#cookieInput').value.trim();
+  const msgEl = $('#cookieMsg');
+  if(!raw){
+    msgEl.className = 'authMsg err';
+    msgEl.textContent = '请先粘贴 Cookie、cURL 或 cookies.txt 内容';
+    return;
+  }
+  const btn = $('#btnSaveCookie');
+  btn.disabled = true; btn.textContent = '验证中…';
+  msgEl.className = 'authMsg';
+  msgEl.textContent = '正在校验 Cookie 登录态…';
+  try{
+    const r = await fetch('/api/auth/cookie', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({raw})
+    });
+    const d = await r.json();
+    if(!r.ok) throw new Error(d.error || '保存失败');
+    $('#cookieInput').value = '';
+    msgEl.className = 'authMsg ok';
+    msgEl.textContent = `✓ 登录成功：${d.uname || ''}${d.vip ? '（大会员）' : ''}`;
+    await onAuthSuccess();
+  }catch(e){
+    msgEl.className = 'authMsg err';
+    msgEl.textContent = e.message;
+  }finally{
+    btn.disabled = false; btn.textContent = '验证并保存登录';
+  }
+}
+
+async function logoutCookie(){
+  try{
+    const r = await fetch('/api/auth/logout', {method:'POST'});
+    const d = await r.json();
+    if(!r.ok) throw new Error(d.error || '退出失败');
+    $('#cookieInput').value = '';
+    $('#cookieMsg').className = 'authMsg ok';
+    $('#cookieMsg').textContent = '已退出并清空本地 Cookie';
+    if(authTab === 'qr'){
+      $('#qrStatus').className = 'qrStatus';
+      $('#qrStatus').textContent = '已清除旧账号，可扫码登录新账号';
+    }
+    await refreshStatus();
+  }catch(e){
+    $('#cookieMsg').className = 'authMsg err';
+    $('#cookieMsg').textContent = e.message;
+  }
+}
+
+function fmtDur(s){
+  s = Math.round(s||0);
+  return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
+}
+
+function setFixState(on, customText=''){
+  fixOn = Boolean(on);
+  const b = $('#btnFix');
+  b.classList.toggle('on', fixOn);
+  if(customText){
+    b.textContent = customText;
+  } else {
+    b.textContent = fixOn ? '去水印：开（擦除画面已烧入水印）' : '去水印：关（直接下载 B站 源视频，无角标选此项）';
+  }
+  $('#biliMode').disabled = !fixOn;
+  $('#biliBox').disabled = !fixOn;
+  $('#btnBiliWmImg').disabled = !fixOn;
+}
+
+function getSelectedTier(){
+  if(!cur || !cur.tiers) return null;
+  return cur.tiers.find(t => t.qn === selQn) || cur.tiers[0] || null;
+}
+
+function syncFixForSelectedTier(){
+  const t = getSelectedTier();
+  if(t && t.clean){
+    setFixState(false, '去水印：关（✓ 已命中 B站原生无水印源，直接无损下载）');
+  } else {
+    setFixState(true, '去水印：开（擦除画面已烧入水印）');
+  }
+}
+
+function renderSourceBanner(d){
+  const el = $('#biliSourceBanner');
+  if(!d){ el.classList.add('hide'); return; }
+  el.classList.remove('hide', 'ok', 'warn');
+  if(d.clean_found){
+    el.classList.add('ok');
+    const cleanTiers = (d.tiers || []).filter(t => t.clean);
+    const sid = (cleanTiers[0] && cleanTiers[0].stream_id) ? cleanTiers[0].stream_id : '100070';
+    el.innerHTML = `<b>✓ 已找到 B站原生无水印源</b><span>（TV 端 ${escHtml(sid)} 无水印流 · 已自动跳过 AI 去水印，直接无损下载）</span>`;
+  } else {
+    el.classList.add('warn');
+    el.innerHTML = `<b>未命中 TV 端 100070 无水印流</b><span>（该稿件 B站全端流均带角标或未提供无水印流，当前走 Web 原流）</span>`;
+  }
+}
+
+/* B站解析 */
+$('#btnProbe').onclick = async () => {
+  const url = $('#url').value.trim();
+  if(!url) return;
+  const b = $('#btnProbe');
+  b.disabled = true; b.textContent = '解析中…'; b.classList.add('pulse');
+  try{
+    const r = await fetch('/api/probe',{method:'POST',headers:{'Content-Type':'application/json'},
+                                        body:JSON.stringify({url})});
+    const d = await r.json();
+    if(!r.ok) throw new Error(d.error || '解析失败');
+    cur = d;
+    selQn = d.default_qn || d.tiers[0].qn;
+    forceFixAfterClean = false;
+    $('#cardInfo').classList.remove('hide');
+    $('#cover').src = d.cover ? '/api/img?url=' + encodeURIComponent(d.cover) : '';
+    $('#title').textContent = d.title;
+    $('#up').textContent = d.up || '—';
+    $('#dur').textContent = fmtDur(d.duration);
+    $('#bv').textContent = d.bvid || '—';
+    renderSourceBanner(d);
+    renderTiers();
+    syncFixForSelectedTier();
+  }catch(e){
+    alert(e.message);
+  }finally{
+    b.disabled = false; b.textContent = '解析'; b.classList.remove('pulse');
+  }
+};
+
+function renderTiers(){
+  const box = $('#tiers'); box.innerHTML = '';
+  cur.tiers.forEach(t=>{
+    const el = document.createElement('div');
+    el.className = 'tier' + (t.qn === selQn ? ' on' : '');
+    const tag = t.clean
+      ? `<span class="tierTag ok">TV 无水印${t.stream_id ? ' · ' + escHtml(t.stream_id) : ''}</span>`
+      : `<span class="tierTag">Web 原流</span>`;
+    el.innerHTML = `<div class="q">${escHtml(t.label)}<em>${t.kbps} kbps</em></div>
+                    <div class="d"><span>${t.w}×${t.h} · ${escHtml((t.codec || '').split('.')[0])}</span>${tag}</div>`;
+    el.onclick = () => {
+      selQn = t.qn;
+      renderTiers();
+      if(!forceFixAfterClean) syncFixForSelectedTier();
+    };
+    box.appendChild(el);
+  });
+}
+
+$('#btnFix').onclick = () => {
+  const next = !fixOn;
+  const t = getSelectedTier();
+  if(t && t.clean){
+    forceFixAfterClean = next;
+    setFixState(
+      next,
+      next
+        ? '去水印：开（已手动强制开启 AI 去水印）'
+        : '去水印：关（✓ 已命中 B站原生无水印源，直接无损下载）'
+    );
+  } else {
+    forceFixAfterClean = false;
+    setFixState(next);
+  }
+};
+
+$('#btnPickBiliOutDir').onclick = () => pickNativePath('out_dir', $('#btnPickBiliOutDir'), d => {
+  $('#biliOut').value = d.path;
+}, $('#biliOut').value.trim());
+
+$('#btnStart').onclick = async () => {
+  if(!cur) return;
+  const b = $('#btnStart');
+  b.disabled = true; b.textContent = '已提交…';
+  try{
+    const r = await fetch('/api/start',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        url:$('#url').value.trim(), qn:selQn, fix:fixOn,
+        force_fix:Boolean(forceFixAfterClean && fixOn),
+        title:cur.title,
+        mode:$('#biliMode').value, box:$('#biliBox').value.trim(),
+        wm_token:biliWmToken, outdir:$('#biliOut').value.trim()
+      })});
+    const d = await r.json();
+    if(!r.ok) throw new Error(d.error || '提交失败');
+    startPollingJob(d.job);
+  }catch(e){
+    alert(e.message);
+  }finally{
+    b.disabled = false; b.textContent = '开始下载';
+  }
+};
+
+/* 水印图片上传 / Ctrl+V 粘贴匹配 */
+function clearWmTemplate(scope){
+  if(scope === 'bili'){
+    biliWmToken = '';
+    $('#fileBiliWm').value = '';
+    $('#biliWmChip').classList.add('hide');
+  } else {
+    localWmToken = '';
+    $('#fileLocalWm').value = '';
+    $('#localWmChip').classList.add('hide');
+    if(localBoxAutoFromTpl){
+      $('#localBox').value = '';
+      localBoxAutoFromTpl = false;
+    }
+  }
+}
+
+function renderLocalDiagInfo(d){
+  const box = $('#localDiag');
+  box.classList.remove('hide');
+  if(d.kind === 'dir'){
+    const preview = (d.videos || []).slice(0, 8).map(v => `• ${escHtml(v)}`).join('<br>');
+    box.innerHTML = `<span class="badge">批量目录</span> 找到 <b>${d.count}</b> 个待处理视频<br><div style="margin-top:6px;color:#98a3b8">${preview}${d.count > 8 ? '<br>…' : ''}</div>`;
+    return;
+  }
+  const m = d.meta, a = d.analysis;
+  if(!a.detected){
+    box.innerHTML = `<span class="badge ok">未检测到水印</span> ${m.width}×${m.height} · ${m.fps}fps · ${m.nb_frames}帧`;
+  } else {
+    const tplTxt = a.template_score ? ` · 图匹配度 <b>${a.template_score}</b>` : '';
+    box.innerHTML = `<span class="badge">推荐路线: ${escHtml(a.recommended_route)}</span>
+      &nbsp;<b>${escHtml(a.corner)}角 (${escHtml(a.polarity)})</b> 框 [${a.box.join(', ')}]${tplTxt}
+      · 半透明: <b>${a.is_semitransparent ? '是' : '否'}</b>
+      · 镜头位移: <b>${a.pan_range_px} px</b>
+      · ${m.width}×${m.height} @ ${m.fps.toFixed(2)}fps (${m.nb_frames} 帧)`;
+  }
+}
+
+async function uploadWmImage(scope, fileOrBlob){
+  if(!fileOrBlob) return;
+  const isBili = scope === 'bili';
+  const btn = isBili ? $('#btnBiliWmImg') : $('#btnLocalWmImg');
+  const orig = btn.textContent;
+  btn.disabled = true; btn.textContent = isBili ? '上传中…' : '匹配中…';
+  try{
+    const fd = new FormData();
+    fd.append('file', fileOrBlob, fileOrBlob.name || 'watermark.png');
+    const vp = !isBili ? $('#localPath').value.trim() : '';
+    if(vp) fd.append('video_path', vp);
+    const r = await fetch('/api/watermark/upload', {method:'POST', body:fd});
+    const d = await r.json();
+    if(!r.ok) throw new Error(d.error || '上传水印图失败');
+
+    if(isBili){
+      biliWmToken = d.wm_token;
+      $('#biliWmThumb').src = d.preview_url;
+      $('#biliWmText').textContent = `已传水印图 (${d.width}×${d.height})，下载后自动定位擦除`;
+      $('#biliWmChip').classList.remove('hide');
+    } else {
+      localWmToken = d.wm_token;
+      $('#localWmThumb').src = d.preview_url;
+      $('#localWmChip').classList.remove('hide');
+      if(d.match && d.match.analysis && d.match.analysis.detected){
+        const a = d.match.analysis;
+        $('#localBox').value = a.box.join(' ');
+        localBoxAutoFromTpl = true;
+        $('#localWmText').textContent = `已匹配 ${a.corner}角 [${a.box.join(', ')}] · 相似度 ${a.template_score} · 推荐 ${a.recommended_route}`;
+        renderLocalDiagInfo({kind:'file', ...d.match});
+      } else if(d.match_error){
+        $('#localWmText').textContent = `已传水印图 (${d.width}×${d.height}) · ${d.match_error}`;
+      } else {
+        $('#localWmText').textContent = `已传水印图 (${d.width}×${d.height})，将在检测/修复时自动定位`;
+      }
+    }
+  }catch(e){
+    alert(e.message);
+  }finally{
+    btn.disabled = false; btn.textContent = orig;
+  }
+}
+
+$('#btnBiliWmImg').onclick = () => $('#fileBiliWm').click();
+$('#btnLocalWmImg').onclick = () => $('#fileLocalWm').click();
+$('#fileBiliWm').onchange = e => { if(e.target.files[0]) uploadWmImage('bili', e.target.files[0]); };
+$('#fileLocalWm').onchange = e => { if(e.target.files[0]) uploadWmImage('local', e.target.files[0]); };
+$('#localBox').addEventListener('input', () => { localBoxAutoFromTpl = false; });
+
+document.addEventListener('paste', e => {
+  if(!$('#authModal').classList.contains('hide')) return;
+  const scope = !$('#paneBili').classList.contains('hide')
+    ? 'bili'
+    : (!$('#paneLocal').classList.contains('hide') ? 'local' : null);
+  if(!scope) return;
+  const items = e.clipboardData && e.clipboardData.items;
+  if(!items) return;
+  for(const it of items){
+    if(it.type && it.type.startsWith('image/')){
+      const blob = it.getAsFile();
+      if(blob){
+        e.preventDefault();
+        uploadWmImage(scope, blob);
+      }
+      break;
+    }
+  }
+});
+
+/* 本地视频/目录控件 */
+async function pickNativePath(kind, btn, onSelected, initialDir=''){
+  const orig = btn.textContent;
+  btn.disabled = true; btn.textContent = '选择中…';
+  try{
+    const payload = initialDir ? {kind, initial_dir: initialDir} : {kind};
+    const r = await fetch('/api/local/pick', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body:JSON.stringify(payload)
+    });
+    const d = await r.json();
+    if(!r.ok) throw new Error(d.error || '打开文件选择框失败');
+    if(!d.cancelled && d.path) onSelected(d);
+  }catch(e){
+    alert(e.message);
+  }finally{
+    btn.disabled = false; btn.textContent = orig;
+  }
+}
+
+async function loadVideoMetaNote(pathStr, noteSel, prefix, tailHint, sizeBytes=0){
+  const el = $(noteSel);
+  if(!pathStr || !el) return;
+  const baseName = pathStr.split(/[/\\]/).pop() || pathStr;
+  const mb = sizeBytes ? ` (${(sizeBytes/1048576).toFixed(1)} MB)` : '';
+  el.classList.remove('hide');
+  el.innerHTML = `${escHtml(prefix)}<b>${escHtml(baseName)}</b>${mb} · ${escHtml(tailHint)}`;
+  try{
+    const r = await fetch('/api/local/probe-meta', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({path: pathStr})
+    });
+    if(!r.ok) return;
+    const info = await r.json();
+    const m = info.meta || {};
+    const szMb = info.size_bytes ? ` (${(info.size_bytes/1048576).toFixed(1)} MB)` : mb;
+    const dur = fmtDurSec(m.duration);
+    const spec = [
+      m.width && m.height ? `${m.width}×${m.height}` : '',
+      m.fps ? `${Number(m.fps).toFixed(2)}fps` : '',
+      dur ? `总时长 <b>${escHtml(dur)}</b>` : ''
+    ].filter(Boolean).join(' · ');
+    el.innerHTML = `${escHtml(prefix)}<b>${escHtml(info.name || baseName)}</b>${szMb}${spec ? ' · ' + spec : ''} · ${escHtml(tailHint)}`;
+  }catch(_){}
+}
+
+function onPickedVideo(d){
+  $('#localPath').value = d.path;
+  $('#localDiag').classList.add('hide');
+  if(localBoxAutoFromTpl){
+    $('#localBox').value = '';
+    localBoxAutoFromTpl = false;
+  }
+  loadVideoMetaNote(
+    d.path,
+    '#localPickNote',
+    '已选视频：',
+    '未自动运行全片检测，可直接填片段时间或点击「检测诊断 / 开始去水印」',
+    d.size_bytes || 0
+  );
+}
+
+function onPickedClipVideo(d){
+  $('#clipPath').value = d.path;
+  loadVideoMetaNote(
+    d.path,
+    '#clipMetaNote',
+    '已选视频：',
+    '请填写下方开始/结束时间后点击「一键截取导出」',
+    d.size_bytes || 0
+  );
+}
+
+function transferLocalToClip(){
+  const lp = $('#localPath').value.trim();
+  const ls = $('#localStart').value.trim();
+  const le = $('#localEnd').value.trim();
+  const lo = $('#localOut').value.trim();
+  if(lp) $('#clipPath').value = lp;
+  if(ls) $('#clipStart').value = ls;
+  if(le) $('#clipEnd').value = le;
+  if(lo && !$('#clipOut').value.trim()) $('#clipOut').value = lo;
+  switchMode('clip');
+  if(lp && /\.[a-z0-9]{2,5}$/i.test(lp)){
+    loadVideoMetaNote(lp, '#clipMetaNote', '已选视频：', '请填写开始/结束时间后点击「一键截取导出」');
+  }
+}
+
+$('#btnPickVideo').onclick = () => pickNativePath('video', $('#btnPickVideo'), onPickedVideo, $('#localPath').value.trim());
+$('#btnPickKd').onclick = () => pickNativePath('video', $('#btnPickKd'), onPickedVideo, kdDownloadDir || 'kd');
+
+$('#btnPickDir').onclick = () => pickNativePath('dir', $('#btnPickDir'), d => {
+  $('#localPath').value = d.path;
+  $('#localDiag').classList.add('hide');
+  $('#localPickNote').classList.remove('hide');
+  $('#localPickNote').innerHTML = `已选目录：<b>${escHtml(d.path)}</b> · 可点击「检测诊断」扫描视频数量或直接开始批量处理`;
+}, $('#localPath').value.trim());
+
+$('#btnPickOutDir').onclick = () => pickNativePath('out_dir', $('#btnPickOutDir'), d => {
+  $('#localOut').value = d.path;
+});
+
+$('#btnRecursive').onclick = () => {
+  localRecursive = !localRecursive;
+  $('#btnRecursive').classList.toggle('on', localRecursive);
+  $('#btnRecursive').textContent = `目录递归子文件夹：${localRecursive ? '开' : '关'}`;
+};
+$('#btnLocalQa').onclick = () => {
+  localQaOn = !localQaOn;
+  $('#btnLocalQa').classList.toggle('on', localQaOn);
+  $('#btnLocalQa').textContent = `自动 QA 质检图：${localQaOn ? '开' : '关'}`;
+};
+
+$('#btnLocalInspect').onclick = async () => {
+  const path = $('#localPath').value.trim();
+  if(!path) return;
+  const b = $('#btnLocalInspect');
+  b.disabled = true; b.textContent = '检测中…';
+  try{
+    const r = await fetch('/api/local/inspect', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({path, box:$('#localBox').value.trim(), wm_token:localWmToken, recursive:localRecursive})
+    });
+    const d = await r.json();
+    if(!r.ok) throw new Error(d.error || '检测失败');
+    renderLocalDiagInfo(d);
+    if(d.kind === 'file' && d.analysis && d.analysis.detected && d.analysis.template_score && !$('#localBox').value.trim()){
+      $('#localBox').value = d.analysis.box.join(' ');
+      localBoxAutoFromTpl = true;
+    }
+  }catch(e){
+    $('#localDiag').classList.remove('hide');
+    $('#localDiag').innerHTML = `<span style="color:var(--err)">${escHtml(e.message)}</span>`;
+  }finally{
+    b.disabled = false; b.textContent = '检测诊断';
+  }
+};
+
+$('#btnLocalStart').onclick = async () => {
+  const path = $('#localPath').value.trim();
+  if(!path){ alert('请输入或选择本地视频 / 目录路径'); return; }
+  const b = $('#btnLocalStart');
+  b.disabled = true; b.textContent = '已提交…';
+  try{
+    const r = await fetch('/api/local/start', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        path, output:$('#localOut').value.trim(), mode:$('#localMode').value,
+        box:$('#localBox').value.trim(), wm_token:localWmToken, crf:Number($('#localCrf').value || 16),
+        start_time:$('#localStart').value.trim(), end_time:$('#localEnd').value.trim(),
+        recursive:localRecursive, qa:localQaOn
+      })
+    });
+    const d = await r.json();
+    if(!r.ok) throw new Error(d.error || '提交失败');
+    startPollingJob(d.job);
+  }catch(e){
+    alert(e.message);
+  }finally{
+    b.disabled = false; b.textContent = '开始去水印';
+  }
+};
+
+/* 视频片段截取（不去水印） */
+$('#btnClipPickVideo').onclick = () => pickNativePath('video', $('#btnClipPickVideo'), onPickedClipVideo, $('#clipPath').value.trim());
+$('#btnClipPickKd').onclick = () => pickNativePath('video', $('#btnClipPickKd'), onPickedClipVideo, kdDownloadDir || 'kd');
+$('#btnClipPickOutDir').onclick = () => pickNativePath('out_dir', $('#btnClipPickOutDir'), d => {
+  $('#clipOut').value = d.path;
+});
+$('#clipTrimMode').onchange = () => {
+  $('#clipCrf').disabled = $('#clipTrimMode').value === 'lossless';
+};
+$('#clipPath').addEventListener('change', () => {
+  const cp = $('#clipPath').value.trim();
+  if(cp && /\.[a-z0-9]{2,5}$/i.test(cp)){
+    loadVideoMetaNote(cp, '#clipMetaNote', '已选视频：', '请填写开始/结束时间后点击「一键截取导出」');
+  }
+});
+$('#btnClipStart').onclick = async () => {
+  const path = $('#clipPath').value.trim();
+  if(!path){ alert('请先输入或选择要截取的本地视频路径'); return; }
+  const start_time = $('#clipStart').value.trim();
+  const end_time = $('#clipEnd').value.trim();
+  if(!start_time && !end_time){ alert('请至少填写开始时间或结束时间（如 0:15 或 45）'); return; }
+  const b = $('#btnClipStart');
+  b.disabled = true; b.textContent = '导出中…';
+  try{
+    const r = await fetch('/api/local/clip', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        path,
+        output:$('#clipOut').value.trim(),
+        start_time,
+        end_time,
+        trim_mode:$('#clipTrimMode').value,
+        crf:Number($('#clipCrf').value || 15)
+      })
+    });
+    const d = await r.json();
+    if(!r.ok) throw new Error(d.error || '提交失败');
+    startPollingJob(d.job);
+  }catch(e){
+    alert(e.message);
+  }finally{
+    b.disabled = false; b.textContent = '一键截取导出';
+  }
+};
+
+async function openOutFolder(jid, idx){
+  try{
+    const r = await fetch('/api/local/open-folder', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({job:jid, idx})
+    });
+    const d = await r.json();
+    if(!r.ok) throw new Error(d.error || '打开目录失败');
+  }catch(e){
+    alert(e.message);
+  }
+}
+
+function startPollingJob(jid){
+  jobId = jid;
+  localStorage.setItem('biliJob', jobId);
+  $('#cardJob').classList.remove('hide');
+  $('#doneBox').classList.add('hide');
+  $('#errBox').classList.add('hide');
+  $('#qaBox').classList.add('hide');
+  $('#logs').textContent = '';
+  poll();
+}
+
+function renderQaIndex(idx){
+  const item = lastQaItems[Number(idx)];
+  if(!item || !item.qa) return;
+  const qa = item.qa;
+  const b = $('#qaBadge');
+  b.textContent = `${qa.passed ? '✓ 质检通过' : '⚠ 建议人工复核'} · 路线 ${item.route_used}`;
+  b.className = 'badge ' + (qa.passed ? 'ok' : 'warn');
+  $('#qaMetrics').innerHTML =
+    `轮廓相关性: <b>${qa.src_wm_corr_mean}</b> → <b>${qa.dst_wm_corr_mean}</b> (max ${qa.dst_wm_corr_max}) · ` +
+    `边缘梯度比: <b>${qa.src_edge_ratio_mean}</b> → <b>${qa.dst_edge_ratio_mean}</b> · ` +
+    `非水印区 MAE: <b>${qa.outside_roi_mae_mean}</b> · 输出: <b>${item.output_path}</b>`;
+  if(qa.verify_url){
+    const u = qa.verify_url + '&t=' + Date.now();
+    $('#qaImg').src = u;
+    $('#qaImg').onclick = () => {
+      $('#qaModalImg').src = u;
+      $('#qaModal').classList.remove('hide');
+    };
+  }
+}
+
+/* 轮询 */
+function poll(){
+  if(!jobId) return;
+  clearTimeout(timer);
+  fetch('/api/job/' + jobId).then(r=>r.json()).then(d=>{
+    if(d.error && d.stage !== 'error'){ $('#jobMsg').textContent = d.error; return; }
+    $('#stageName').textContent = STAGE[d.stage] || d.stage;
+    $('#stagePct').textContent = d.pct + '%';
+    $('#bar').style.width = d.pct + '%';
+    $('#jobMsg').textContent = d.msg || '';
+    $('#jobTime').textContent = d.elapsed + 's';
+    const lg = $('#logs');
+    lg.textContent = (d.logs||[]).join('\n');
+    lg.scrollTop = lg.scrollHeight;
+
+    if(d.stage === 'done'){
+      $('#doneBox').classList.remove('hide');
+      const files = d.files || [];
+      $('#fileName').textContent = files.length === 1
+        ? `${files[0].name} · ${(files[0].size/1048576).toFixed(1)} MB`
+        : `共输出 ${files.length} 个文件`;
+      const btns = files.map(f =>
+        `<a class="dl" href="${f.url}" download>${files.length === 1 ? '下载成品' : '下载 ' + f.name}</a>`
+      );
+      if(files.length > 0){
+        btns.push(`<button class="ghost btnSm" type="button" onclick="openOutFolder('${jobId}', 0)">打开所在文件夹</button>`);
+      }
+      $('#dlList').innerHTML = btns.join('');
+      $('#bar').style.width = '100%';
+
+      lastQaItems = (d.qa_items || []).filter(it => it.qa && it.qa.verify_url);
+      if(lastQaItems.length > 0){
+        $('#qaBox').classList.remove('hide');
+        const sel = $('#qaSelect');
+        if(lastQaItems.length > 1){
+          sel.classList.remove('hide');
+          sel.innerHTML = lastQaItems.map((it, i) => `<option value="${i}">${it.name}</option>`).join('');
+        } else {
+          sel.classList.add('hide');
+        }
+        renderQaIndex(0);
+      }
+      if(d.kind === 'sourcing_search' || d.kind === 'sourcing_export' || d.kind === 'sourcing_import'){
+        if(d.kind === 'sourcing_export') setSrcFilter('exported');
+        else setSrcFilter('pending');
+        refreshSourcingSummary();
+      }
+      localStorage.removeItem('biliJob');
+      return;
+    }
+    if(d.stage === 'error'){
+      $('#errBox').classList.remove('hide');
+      $('#errBox').textContent = d.error || '处理失败';
+      localStorage.removeItem('biliJob');
+      return;
+    }
+    timer = setTimeout(poll, 1000);
+  }).catch(()=>{ timer = setTimeout(poll, 2500); });
+}
+
+/* 刷新后恢复 */
+const qjob = new URLSearchParams(location.search).get('job');
+if(qjob){ jobId = qjob; $('#cardJob').classList.remove('hide'); poll(); }
+const saved = localStorage.getItem('biliJob');
+if(saved){ jobId = saved; $('#cardJob').classList.remove('hide'); poll(); }
+
+$('#url').addEventListener('keydown', e => { if(e.key === 'Enter') $('#btnProbe').click(); });
+$('#localPath').addEventListener('keydown', e => { if(e.key === 'Enter') $('#btnLocalInspect').click(); });
+document.addEventListener('keydown', e => {
+  if(e.key === 'Escape'){
+    if(!$('#authModal').classList.contains('hide')) closeAuthModal();
+    if(!$('#qaModal').classList.contains('hide')) $('#qaModal').classList.add('hide');
+    if(!$('#vidModal').classList.contains('hide')) closeVideoModal();
+  }
+});
+
+/* 批量寻源（第一期） */
+function renderSrcStatsBar(st){
+  if(!st) return;
+  $('#srcStatsBar').innerHTML =
+    `<span class="srcStatPill">全局查重库 <b>${st.seen_sources || 0}</b> 条</span>` +
+    `<span class="srcStatPill">待审核 <b>${st.pending_review || 0}</b> 条</span>` +
+    `<span class="srcStatPill">已确认待导出 <b>${st.approved || 0}</b> 条</span>` +
+    `<span class="srcStatPill">已导出成片 <b>${st.exported || 0}</b> 条</span>` +
+    (srcExportDir ? `<span class="srcStatPill">导出目录 <b>${escHtml(srcExportDir)}</b></span>` : '');
+  $('#btnSrcExportAll').textContent = `一键批量导出已确认 (${st.approved || 0})`;
+  $('#btnSrcExportAll').disabled = !(st.approved > 0);
+}
+
+function onSrcCategoryChange(){
+  const name = $('#srcCategory').value;
+  const info = srcCategories.find(c => c.category === name);
+  if(!info) return;
+  $('#srcKeywords').value = (info.default_keywords || []).join(', ');
+  const bNeed = info.bucket_needed || {};
+  $('#srcCatBuckets').classList.remove('hide');
+  $('#srcCatBuckets').innerHTML =
+    `<span>4-10s 缺 <b>${bNeed['4-10s'] ?? 0}</b></span>` +
+    `<span>10-20s 缺 <b>${bNeed['10-20s'] ?? 0}</b></span>` +
+    `<span>20-30s 缺 <b>${bNeed['20-30s'] ?? 0}</b></span>` +
+    `<span>30-40s 缺 <b>${bNeed['30-40s'] ?? 0}</b></span>` +
+    `<span>历史通过 <b>${info.passed}</b> / 返修 <b>${info.rework}</b></span>`;
+  const tipsEl = $('#srcCatTips');
+  if(info.audit_tips){
+    tipsEl.classList.remove('hide');
+    tipsEl.textContent = '审片与避坑提醒：' + info.audit_tips;
+  } else {
+    tipsEl.classList.add('hide');
+  }
+}
+
+async function refreshSourcingSummary(){
+  const xlsx = $('#srcXlsx').value.trim();
+  const colEl = $('#srcCollector');
+  const collector = colEl ? colEl.value.trim() : '';
+  const prevCat = $('#srcCategory').value;
+  try{
+    const qs = new URLSearchParams({xlsx});
+    if(collector) qs.set('collector', collector);
+    const r = await fetch('/api/sourcing/summary?' + qs.toString(), {cache:'no-store'});
+    const d = await r.json();
+    if(!r.ok) throw new Error(d.error || '同步寻源台账失败');
+    srcCategories = d.categories || [];
+    srcExportDir = d.export_dir || '';
+    renderSrcStatsBar(d.store_stats);
+    const sorted = [...srcCategories].sort((a, b) => (b.needed_total - a.needed_total));
+    $('#srcCategory').innerHTML = sorted.map(c =>
+      `<option value="${escHtml(c.category)}">${escHtml(c.category)} [总缺 ${c.needed_total} | 优先 ${c.top_needed_bucket}]</option>`
+    ).join('');
+    if(prevCat && sorted.some(c => c.category === prevCat)){
+      $('#srcCategory').value = prevCat;
+    }
+    onSrcCategoryChange();
+    loadSrcCandidates();
+  }catch(e){
+    $('#srcStatsBar').innerHTML = `<span style="color:var(--err)">${escHtml(e.message)}</span>`;
+  }
+}
+
+function setSrcFilter(st){
+  srcFilter = st;
+  $('#btnFilterPending').classList.toggle('on', st === 'pending');
+  $('#btnFilterApproved').classList.toggle('on', st === 'approved');
+  $('#btnFilterExported').classList.toggle('on', st === 'exported');
+  $('#btnFilterRejected').classList.toggle('on', st === 'rejected_qa');
+  loadSrcCandidates();
+}
+
+async function loadSrcCandidates(){
+  const cat = $('#srcCategory').value;
+  const qs = new URLSearchParams();
+  if(srcFilter) qs.set('status', srcFilter);
+  if(srcFilter === 'pending') qs.set('qa_passed', '1');
+  if(cat && srcFilter === 'rejected_qa') qs.set('category', cat);
+  try{
+    const r = await fetch('/api/sourcing/candidates?' + qs.toString(), {cache:'no-store'});
+    const d = await r.json();
+    if(!r.ok) throw new Error(d.error || '加载候选失败');
+    renderSrcStatsBar(d.store_stats);
+    renderSrcCandidates(d.candidates || []);
+  }catch(e){
+    $('#srcCandList').innerHTML = `<div class="err">${escHtml(e.message)}</div>`;
+  }
+}
+
+function zoomPreviewImg(url){
+  if(!url) return;
+  $('#qaModalImg').src = url;
+  $('#qaModal').classList.remove('hide');
+}
+
+let srcVisibleIds = [];
+let srcCandMap = {};
+
+function renderSrcCandidates(list){
+  const box = $('#srcCandList');
+  srcCandMap = {};
+  list.forEach(c => { srcCandMap[c.id] = c; });
+  srcVisibleIds = list.filter(c => c.qa_passed && c.review_status !== 'exported').map(c => c.id);
+  const btnAll = $('#btnSrcApproveAll');
+  if(btnAll){
+    const showAll = (srcFilter === 'pending' && srcVisibleIds.length > 0);
+    btnAll.classList.toggle('hide', !showAll);
+    btnAll.textContent = `全选通过 (${srcVisibleIds.length})`;
+  }
+  if(!list.length){
+    box.innerHTML = `<div class="subHint">当前筛选下暂无记录。</div>`;
+    return;
+  }
+  box.innerHTML = list.map(c => {
+    const cid = escHtml(c.id);
+    const m = c.metrics || {};
+    const dur = Math.max(0, Number(c.suggested_end || 0) - Number(c.suggested_start || 0)).toFixed(1);
+    const cropTxt = Array.isArray(c.crop_box) ? c.crop_box.join(' ') : '';
+    const tvTag = c.is_tv_clean
+      ? `<span class="badge ok">✓ TV 无水印原流</span>`
+      : (c.has_watermark ? `<span class="badge warn">有角标 (${escHtml(c.wm_corner || '角落')}) · 导出自动去水印</span>` : `<span class="badge ok">✓ 无明显角标</span>`);
+    const platTag = (c.platform && c.platform !== 'bilibili')
+      ? `<span class="badge">${escHtml(c.platform)}</span>` : '';
+    const sharpTag = `<span class="badge">${m.width || '?'}×${m.height || '?'} · 锐度 p85=${m.sharpness_p90 ?? '?'}</span>`;
+    const cutTag = (Number(m.cut_count || 0) > 0)
+      ? `<span class="badge ok">✓ scdet切换 ${m.cut_count}次</span>` : '';
+    const audioTag = `<span class="badge ${m.stereo_ok ? 'ok' : 'warn'}">声道 L=${m.left_rms_db ?? '?'} / R=${m.right_rms_db ?? '?'}dB</span>`;
+    const cropTag = cropTxt ? `<span class="badge warn">三段式裁剪 [${escHtml(cropTxt)}]</span>` : '';
+    const rejLine = !c.qa_passed && c.reject_reason
+      ? `<div style="color:var(--err);font-size:12.5px;margin-top:6px">淘汰原因：${escHtml(c.reject_reason)}</div>` : '';
+    const expName = c.export_path ? (c.export_path.split(/[/\\]/).pop() || '') : '';
+    const expLine = c.export_path
+      ? `<div style="color:var(--ok);font-size:12px;margin-top:6px;display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+           <span>已导出：<b>${escHtml(expName)}</b> <span style="color:var(--dim)">(${escHtml(c.export_path)})</span></span>
+           ${expName ? `<button class="ghost btnCopyMini" type="button" data-copy="${escHtml(expName)}" onclick="copyFromAttr(this)">📋 复制切片名</button>` : ''}
+         </div>` : '';
+    const urlLine = c.url
+      ? `<div class="candUrlRow">
+           <span style="color:var(--dim);flex:none">原链接</span>
+           <a href="${escHtml(c.url)}" target="_blank" rel="noopener noreferrer" title="${escHtml(c.url)}">${escHtml(c.url)}</a>
+           <button class="ghost btnCopyMini" type="button" data-copy="${escHtml(c.url)}" onclick="copyFromAttr(this)">📋 复制原链接</button>
+         </div>` : '';
+
+    return `<div class="candCard" id="cand-${cid}">
+      <div>
+        ${c.preview_url
+          ? `<img id="candImg-${cid}" class="candThumb" src="${escHtml(c.preview_url)}" alt="切片预览" onclick="zoomPreviewImg('${escHtml(c.preview_url)}')">`
+          : `<div id="candImg-${cid}" class="subHint" style="padding:36px 12px;text-align:center;border:1px dashed var(--line);border-radius:9px">无预览图</div>`}
+        ${c.video_url
+          ? `<video id="candVid-${cid}" class="candVideo hide" controls preload="metadata" playsinline></video>
+             <div class="candMediaTools">
+               <button class="ghost btnTiny" type="button" onclick="playCandSegment('${cid}')">▶ 试看切片</button>
+               <button class="ghost btnTiny" type="button" onclick="playCandTail('${cid}')">🔈 听结尾3秒</button>
+               <button class="blue btnTiny" type="button" onclick="zoomCandVideo('${cid}')">🔍 放大播放</button>
+               <button class="ghost btnTiny" type="button" onclick="refreshCandPreview('${cid}')">↻ 刷新预览图</button>
+             </div>`
+          : ''}
+      </div>
+      <div class="candMeta">
+        <h3>${escHtml(c.title)}</h3>
+        <div class="subHint" style="margin-top:2px">
+          类目：<b>${escHtml(c.category)}</b> · UP主：<b>${escHtml(c.author_name || c.author_id || '-')}</b> · 源片 ${Number(c.duration_sec || 0).toFixed(1)}s · 档位 <b>${escHtml(c.duration_bucket)}</b>
+        </div>
+        ${urlLine}
+        <div class="candBadges">${platTag}${tvTag}${sharpTag}${cutTag}${audioTag}${cropTag}</div>
+        ${rejLine}
+        ${c.qa_passed ? `<div class="candGrid">
+          <div><label class="lbl">开始(秒)</label><input type="text" data-f="start" value="${c.suggested_start}"></div>
+          <div><label class="lbl" id="candDurLbl-${cid}">结束(秒) (${dur}s)</label><input type="text" data-f="end" value="${c.suggested_end}"></div>
+          <div><label class="lbl">分配序号</label><input type="number" data-f="serial" value="${c.serial_no || 1}" min="1"></div>
+          <div><label class="lbl">裁剪框 X Y W H</label><input type="text" data-f="crop" value="${escHtml(cropTxt)}" placeholder="不裁留空"></div>
+        </div>` : ''}
+        <div class="candActions">
+          ${c.qa_passed && c.review_status !== 'exported' ? `
+            <button class="okbtn btnXs" type="button" onclick="saveCand('${cid}','approved')">${c.review_status === 'approved' ? '保存修改' : '✓ 通过'}</button>
+            <button class="blue btnXs" type="button" onclick="saveAndExportOne('${cid}')">立即导出此片</button>
+            <button class="ghost btnXs" type="button" onclick="saveCand('${cid}','skipped')">跳过(不重复推)</button>
+            <label style="font-size:12px;color:var(--dim);display:flex;align-items:center;gap:4px">
+              <input type="checkbox" data-f="wm" ${c.has_watermark && !c.is_tv_clean ? 'checked' : ''}> 去水印
+            </label>
+          ` : ''}
+        </div>
+        ${expLine}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function _playCandRange(cid, tailOnly){
+  const c = srcCandMap[cid];
+  const vid = document.getElementById('candVid-' + cid);
+  const img = document.getElementById('candImg-' + cid);
+  if(!c || !c.video_url || !vid) return;
+  const inp = readCandInputs(cid);
+  const st = Number(inp.start_time !== undefined ? inp.start_time : c.suggested_start) || 0;
+  const ed = Number(inp.end_time !== undefined ? inp.end_time : c.suggested_end) || (st + 5);
+  const seekTo = tailOnly ? Math.max(st, ed - 3.0) : st;
+  if(img) img.classList.add('hide');
+  vid.classList.remove('hide');
+  vid._stopAt = ed;
+  vid.ontimeupdate = () => {
+    if(vid._stopAt && vid.currentTime >= vid._stopAt){
+      vid.pause();
+    }
+  };
+  const go = () => {
+    vid.currentTime = seekTo;
+    vid.play().catch(()=>{});
+  };
+  if(!vid.dataset.loaded){
+    vid.dataset.loaded = '1';
+    vid.addEventListener('loadedmetadata', go, {once: true});
+    vid.src = c.video_url;
+    vid.load();
+  } else if(vid.readyState >= 1){
+    go();
+  } else {
+    vid.addEventListener('loadedmetadata', go, {once: true});
+  }
+}
+
+function playCandSegment(cid){ _playCandRange(cid, false); }
+function playCandTail(cid){ _playCandRange(cid, true); }
+
+function _fallbackCopy(txt){
+  const ta = document.createElement('textarea');
+  ta.value = txt;
+  ta.style.position = 'fixed';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.select();
+  try{ document.execCommand('copy'); }catch(_){}
+  ta.remove();
+}
+
+async function copyFromAttr(btn){
+  const txt = btn.getAttribute('data-copy') || '';
+  if(!txt) return;
+  try{
+    if(navigator.clipboard && navigator.clipboard.writeText) await navigator.clipboard.writeText(txt);
+    else _fallbackCopy(txt);
+  }catch(_){
+    _fallbackCopy(txt);
+  }
+  const orig = btn.textContent;
+  btn.textContent = '✓ 已复制';
+  setTimeout(() => { btn.textContent = orig; }, 1400);
+}
+
+let vidModalState = {cid:'', st:0, ed:10};
+function zoomCandVideo(cid){
+  const c = srcCandMap[cid];
+  if(!c || !c.video_url) return;
+  const inlineVid = document.getElementById('candVid-' + cid);
+  if(inlineVid && !inlineVid.paused) inlineVid.pause();
+
+  const inp = readCandInputs(cid);
+  const st = Number(inp.start_time !== undefined ? inp.start_time : c.suggested_start) || 0;
+  const ed = Number(inp.end_time !== undefined ? inp.end_time : c.suggested_end) || (st + 5);
+  vidModalState = {cid, st, ed};
+
+  $('#vidModalTitle').textContent = `${c.title} (${st.toFixed(1)}s - ${ed.toFixed(1)}s)`;
+  const lnk = $('#vidModalLink');
+  lnk.textContent = c.url || '';
+  lnk.href = c.url || '#';
+  $('#btnVidModalCopy').setAttribute('data-copy', c.url || '');
+
+  const vp = $('#vidModalPlayer');
+  const startAt = (inlineVid && !inlineVid.classList.contains('hide') && inlineVid.currentTime > 0)
+    ? inlineVid.currentTime : st;
+  vp.ontimeupdate = () => {
+    if(vidModalState.ed && vp.currentTime >= vidModalState.ed) vp.pause();
+  };
+  $('#vidModal').classList.remove('hide');
+  const go = () => {
+    vp.currentTime = startAt;
+    vp.play().catch(()=>{});
+  };
+  if(vp.src && vp.src.endsWith(c.video_url) && vp.readyState >= 1){
+    go();
+  } else {
+    vp.addEventListener('loadedmetadata', go, {once: true});
+    vp.src = c.video_url;
+    vp.load();
+  }
+}
+
+function seekModalSeg(tailOnly){
+  const vp = $('#vidModalPlayer');
+  if(!vp) return;
+  const t = tailOnly ? Math.max(vidModalState.st, vidModalState.ed - 3.0) : vidModalState.st;
+  vp.currentTime = t;
+  vp.play().catch(()=>{});
+}
+
+function requestModalFullscreen(){
+  const vp = $('#vidModalPlayer');
+  if(vp && vp.requestFullscreen) vp.requestFullscreen().catch(()=>{});
+}
+
+function closeVideoModal(){
+  const vp = $('#vidModalPlayer');
+  if(vp){ vp.pause(); }
+  $('#vidModal').classList.add('hide');
+}
+
+async function refreshCandPreview(cid){
+  const inp = readCandInputs(cid);
+  const vid = document.getElementById('candVid-' + cid);
+  if(vid){ vid.pause(); vid.classList.add('hide'); }
+  const r = await fetch(`/api/sourcing/candidate/${cid}/decision`, {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({start_time: inp.start_time, end_time: inp.end_time, refresh_preview: true})
+  });
+  const d = await r.json();
+  if(!r.ok){ alert(d.error || '刷新预览图失败'); return; }
+  const upd = d.candidate || {};
+  srcCandMap[cid] = upd;
+  const img = document.getElementById('candImg-' + cid);
+  if(img && upd.preview_url && img.tagName === 'IMG'){
+    img.src = upd.preview_url;
+    img.classList.remove('hide');
+    img.onclick = () => zoomPreviewImg(upd.preview_url);
+  } else {
+    loadSrcCandidates();
+  }
+  const durLbl = document.getElementById('candDurLbl-' + cid);
+  if(durLbl){
+    const dur = Math.max(0, Number(upd.suggested_end || 0) - Number(upd.suggested_start || 0)).toFixed(1);
+    durLbl.textContent = `结束(秒) (${dur}s)`;
+  }
+}
+
+function readCandInputs(cid){
+  const el = document.getElementById('cand-' + cid);
+  if(!el) return {};
+  const q = sel => el.querySelector(sel);
+  return {
+    start_time: q('[data-f="start"]') ? q('[data-f="start"]').value.trim() : undefined,
+    end_time: q('[data-f="end"]') ? q('[data-f="end"]').value.trim() : undefined,
+    serial_no: q('[data-f="serial"]') ? Number(q('[data-f="serial"]').value || 0) : undefined,
+    crop_box: q('[data-f="crop"]') ? q('[data-f="crop"]').value.trim() : '',
+    has_watermark: q('[data-f="wm"]') ? q('[data-f="wm"]').checked : undefined,
+  };
+}
+
+async function saveCand(cid, status){
+  const payload = Object.assign(readCandInputs(cid), {review_status: status});
+  const r = await fetch(`/api/sourcing/candidate/${cid}/decision`, {
+    method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)
+  });
+  const d = await r.json();
+  if(!r.ok){ alert(d.error || '更新失败'); return null; }
+  loadSrcCandidates();
+  return d.candidate;
+}
+
+async function saveAndExportOne(cid){
+  const payload = Object.assign(readCandInputs(cid), {review_status: 'approved'});
+  const r1 = await fetch(`/api/sourcing/candidate/${cid}/decision`, {
+    method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)
+  });
+  const d1 = await r1.json();
+  if(!r1.ok){ alert(d1.error || '保存参数失败'); return; }
+  const r2 = await fetch('/api/sourcing/export', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({candidate_ids:[cid], xlsx:$('#srcXlsx').value.trim(), collector:$('#srcCollector') ? $('#srcCollector').value.trim() : ''})
+  });
+  const d2 = await r2.json();
+  if(!r2.ok){ alert(d2.error || '启动导出失败'); return; }
+  startPollingJob(d2.job);
+}
+
+if($('#srcCollector')){
+  const savedCol = localStorage.getItem('srcCollector');
+  if(savedCol !== null) $('#srcCollector').value = savedCol;
+  $('#srcCollector').addEventListener('change', () => {
+    localStorage.setItem('srcCollector', $('#srcCollector').value.trim());
+    refreshSourcingSummary();
+  });
+}
+$('#srcCategory').addEventListener('change', onSrcCategoryChange);
+$('#btnSrcSync').onclick = refreshSourcingSummary;
+$('#btnSrcOpenOut').onclick = () => fetch('/api/sourcing/open-exports', {method:'POST'});
+$('#btnSrcCleanCache').onclick = async () => {
+  const b = $('#btnSrcCleanCache');
+  b.disabled = true; b.textContent = '清理中…';
+  try{
+    const r = await fetch('/api/sourcing/cleanup-cache', {method:'POST'});
+    const d = await r.json();
+    if(!r.ok) throw new Error(d.error || '清理缓存失败');
+    renderSrcStatsBar(d.store_stats);
+    alert(`已清理 ${d.removed_files || 0} 个淘汰/临时缓存文件，释放 ${d.freed_mb || 0} MB`);
+  }catch(e){
+    alert(e.message);
+  }finally{
+    b.disabled = false; b.textContent = '清理已淘汰缓存';
+  }
+};
+$('#btnSrcApproveAll').onclick = async () => {
+  if(!srcVisibleIds.length) return;
+  const b = $('#btnSrcApproveAll');
+  b.disabled = true;
+  try{
+    const r = await fetch('/api/sourcing/batch-decision', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({ids: srcVisibleIds, review_status: 'approved'})
+    });
+    const d = await r.json();
+    if(!r.ok) throw new Error(d.error || '批量通过失败');
+    loadSrcCandidates();
+  }catch(e){
+    alert(e.message);
+  }finally{
+    b.disabled = false;
+  }
+};
+$('#btnSrcPickFile').onclick = () => pickNativePath('video', $('#btnSrcPickFile'), d => {
+  $('#srcImportPath').value = d.path;
+}, $('#srcImportPath').value.trim());
+$('#btnSrcPickDir').onclick = () => pickNativePath('dir', $('#btnSrcPickDir'), d => {
+  $('#srcImportPath').value = d.path;
+}, $('#srcImportPath').value.trim());
+$('#btnSrcPickKd').onclick = () => pickNativePath('dir', $('#btnSrcPickKd'), d => {
+  $('#srcImportPath').value = d.path;
+}, kdDownloadDir || 'kd');
+$('#btnSrcImport').onclick = async () => {
+  const cat = $('#srcCategory').value;
+  const ip = $('#srcImportPath').value.trim();
+  if(!cat){ alert('请先选择目标类目'); return; }
+  if(!ip){ alert('请填写或选择本地视频文件/目录'); return; }
+  const b = $('#btnSrcImport');
+  b.disabled = true; b.textContent = '提交中…';
+  try{
+    const r = await fetch('/api/sourcing/import-local', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        category: cat,
+        bucket: $('#srcBucket').value,
+        input_path: ip,
+        source_urls: $('#srcImportUrls').value.trim(),
+        xlsx: $('#srcXlsx').value.trim(),
+        collector: $('#srcCollector') ? $('#srcCollector').value.trim() : ''
+      })
+    });
+    const d = await r.json();
+    if(!r.ok) throw new Error(d.error || '导入体检启动失败');
+    startPollingJob(d.job);
+  }catch(e){
+    alert(e.message);
+  }finally{
+    b.disabled = false; b.textContent = '导入体检';
+  }
+};
+$('#btnSrcSearch').onclick = async () => {
+  const cat = $('#srcCategory').value;
+  if(!cat){ alert('请先等待类目加载完成'); return; }
+  const b = $('#btnSrcSearch');
+  b.disabled = true; b.textContent = '提交中…';
+  try{
+    const r = await fetch('/api/sourcing/search', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        category: cat,
+        bucket: $('#srcBucket').value,
+        keywords: $('#srcKeywords').value.trim(),
+        count: Number($('#srcCount').value || 4),
+        xlsx: $('#srcXlsx').value.trim(),
+        collector: $('#srcCollector') ? $('#srcCollector').value.trim() : ''
+      })
+    });
+    const d = await r.json();
+    if(!r.ok) throw new Error(d.error || '提交检索失败');
+    startPollingJob(d.job);
+  }catch(e){
+    alert(e.message);
+  }finally{
+    b.disabled = false; b.textContent = '一键搜索 + 自动体检推荐';
+  }
+};
+$('#btnSrcExportAll').onclick = async () => {
+  const r = await fetch('/api/sourcing/export', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({xlsx: $('#srcXlsx').value.trim(), collector: $('#srcCollector') ? $('#srcCollector').value.trim() : ''})
+  });
+  const d = await r.json();
+  if(!r.ok){ alert(d.error || '导出失败'); return; }
+  startPollingJob(d.job);
+};
+
+const qtab = new URLSearchParams(location.search).get('tab');
+if(qtab === 'bili' || qtab === 'local' || qtab === 'clip' || qtab === 'sourcing'){
+  switchMode(qtab);
+}
+const pre = new URLSearchParams(location.search).get('v');
+if(pre){
+  $('#url').value = pre;
+  setTimeout(() => $('#btnProbe').click(), 250);
+  if(new URLSearchParams(location.search).get('go'))
+    setTimeout(() => $('#btnStart').click(), 2200);
+}
+</script>
+</body>
+</html>

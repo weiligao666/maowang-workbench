@@ -1,0 +1,42 @@
+# Dependencies & Builds
+node_modules/
+dist/
+out/
+build/
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.pyo
+
+# Secrets, Cookies & Local Configs (NEVER commit!)
+.env
+.env.local
+studio-backend/imagegen.channels.json
+media-engine/web/cookie_v.txt
+**/studio_settings.json
+
+# Runtime Data, Logs, Models & Media Downloads
+studio-data/
+studio-backend/studio_data/
+studio-backend/bgm_library/
+media-engine/python/
+media-engine/ai_site/
+media-engine/bin/
+media-engine/models/
+media-engine/cache/
+media-engine/data/
+media-engine/downloads/
+media-engine/exports/
+media-engine/previews/
+downloads/
+下载/
+log/
+logs/
+*.log
+*.onnx
+*.mp4
+*.mkv
+*.mov
+*.zip
+*.exe

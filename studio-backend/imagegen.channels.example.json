@@ -1,0 +1,42 @@
+{
+  "defaultChannelId": "gemini-default",
+  "defaultModel": "models/gemini-2.5-flash-image",
+  "defaultVideoModel": "gemini-omni-1.2-flash",
+  "promptModel": "gemini-3.8-flash",
+  "localStoragePath": "",
+  "channels": [
+    {
+      "id": "gemini-default",
+      "name": "Gemini",
+      "preset": "google-native",
+      "apiUrl": "https://generativelanguage.googleapis.com/v1beta",
+      "apiUrlFull": false,
+      "watermark": true,
+      "protocol": "google-native",
+      "auth": "",
+      "subscription": "",
+      "models": [
+        { "alias": "gemini-3.1-flash-image", "id": "gemini-3.1-flash-image" },
+        { "alias": "gemini-3.1-flash-lite-image", "id": "gemini-3.1-flash-lite-image" }
+      ],
+      "videoModels": [
+        { "alias": "gemini-omni-1.2-flash", "id": "gemini-omni-1.2-flash" }
+      ],
+      "secretEnv": "GEMINI_API_KEY"
+    },
+    {
+      "id": "openai-compat",
+      "name": "OpenAI 兼容接口",
+      "preset": "openai-official",
+      "apiUrl": "https://dashscope.aliyuncs.com/compatible-mode/v1",
+      "apiUrlFull": false,
+      "watermark": true,
+      "protocol": "auto",
+      "auth": "",
+      "subscription": "",
+      "models": [],
+      "videoModels": [],
+      "secretEnv": "OPENAI_API_KEY"
+    }
+  ]
+}

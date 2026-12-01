@@ -1,0 +1,64 @@
+{
+  "name": "maowang-workbench",
+  "version": "1.0.0",
+  "description": "魔王工作台（开源纯净桌面版）— 集成 AI 长视频节点创作画布与多媒体寻源/去水印工作流",
+  "main": "electron/main.js",
+  "author": "weiligao666",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "build:win": "electron-builder --win dir",
+    "dist:win": "electron-builder --win nsis portable"
+  },
+  "devDependencies": {
+    "electron": "^32.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.weiligao666.maowang-workbench",
+    "productName": "魔王工作台",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "electron/**/*",
+      "package.json",
+      "requirements.txt",
+      ".env.example"
+    ],
+    "extraResources": [
+      {
+        "from": "studio-backend",
+        "to": "studio-backend",
+        "filter": [
+          "**/*",
+          "!**/__pycache__/**",
+          "!imagegen.channels.json",
+          "!studio_data/**"
+        ]
+      },
+      {
+        "from": "media-engine",
+        "to": "media-engine",
+        "filter": [
+          "**/*",
+          "!**/__pycache__/**",
+          "!web/cookie_v.txt",
+          "!cache/**",
+          "!data/**",
+          "!downloads/**",
+          "!exports/**",
+          "!previews/**"
+        ]
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": ["x64"]
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,20 @@
+# 魔王工作台 (Maowang Workbench) Python 依赖
+# 核心 Web 与接口服务
+flask>=3.0.0
+requests>=2.31.0
+PyYAML>=6.0.1
+Pillow>=10.0.0
+qrcode>=7.4.2
+openpyxl>=3.1.2
+
+# 语音合成 (AI 创作工作台旁白配音)
+edge-tts>=6.1.12
+
+# 视频去水印与视觉处理 (media-engine)
+numpy>=1.26.0
+opencv-python>=4.9.0
+scipy>=1.11.0
+onnxruntime>=1.17.0
+
+# 可选：OCR 辅助检测
+# ddddocr>=1.5.0

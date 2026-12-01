@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>魔王工作台 · AI 创作画布</title>
+  <link rel="stylesheet" href="/studio_ui/studio.css" />
+</head>
+<body>
+  <!-- Top Bar -->
+  <header class="topbar">
+    <div class="tb-left">
+      <div class="tb-logo"><span class="tb-spark">✦</span> 魔王 Studio</div>
+      <select id="projSelect" class="tb-select" title="切换项目"></select>
+      <button id="btnNewProj" class="tb-btn" title="新建创作画布">＋ 新建</button>
+      <input id="projTitle" class="tb-title-input" placeholder="项目名称" />
+    </div>
+    <div class="tb-right">
+      <select id="selAspect" class="tb-select sm" title="画幅比例">
+        <option value="16:9">16:9 横屏</option>
+        <option value="9:16">9:16 竖屏</option>
+      </select>
+      <select id="selBackend" class="tb-select sm" title="视频渲染引擎">
+        <option value="gemini-omni">Gemini Omni 1.2</option>
+        <option value="kenburns">本地运镜 (免额度)</option>
+      </select>
+      <button id="btnLocalMedia" class="tb-btn">📁 下载库素材</button>
+      <button id="btnApiSettings" class="tb-btn api-btn"><span id="apiDot" class="dot warn"></span> ⚙ API 设置</button>
+      <button id="btnRunAll" class="tb-btn primary">▶ 运行全部</button>
+    </div>
+  </header>
+
+  <!-- Main Dual-Pane Workspace -->
+  <div class="workspace">
+    <!-- Left Agent Panel -->
+    <aside class="agent-pane">
+      <div class="agent-hdr">
+        <span class="agent-title">✦ 创作助手</span>
+        <button id="btnStyleEdit" class="mini-pill" title="编辑全局画风">🎨 画风</button>
+      </div>
+      <div id="styleDrawer" class="style-drawer hide">
+        <label>全局统一画风与光影（自动注入所有角色/场景/分镜）</label>
+        <textarea id="inpGlobalStyle" rows="3"></textarea>
+        <button id="btnSaveStyle" class="mini-pill primary">保存画风</button>
+      </div>
+      <div id="chatList" class="chat-list"></div>
+
+      <div class="agent-footer">
+        <div class="skill-chips">
+          <button class="chip" data-skill="story_full">🎬 短剧全流程建图</button>
+          <button class="chip" data-skill="character_pack">👤 角色三视图+音色</button>
+          <button class="chip" id="chipPickMention">＠ 引用画布节点</button>
+        </div>
+        <div id="mentionBar" class="mention-bar"></div>
+        <div class="composer">
+          <textarea id="chatInput" rows="3" placeholder="描述你想创作的故事或画面；也可点击「＠ 引用画布节点」精准局部修改..."></textarea>
+          <div class="composer-bar">
+            <label class="chk-auto"><input type="checkbox" id="chkAutoRun" /> 建图后自动生成</label>
+            <button id="btnSendChat" class="send-btn" title="发送 (Ctrl+Enter)">↑</button>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Right Infinite Dot-Grid Canvas -->
+    <main class="canvas-pane" id="canvasPane">
+      <div class="canvas-viewport" id="canvasViewport">
+        <div class="canvas-world" id="canvasWorld">
+          <svg class="edges-layer" id="edgesLayer"></svg>
+          <div class="nodes-layer" id="nodesLayer"></div>
+        </div>
+
+        <!-- Empty Welcome Hub Overlay -->
+        <div class="welcome-hub" id="welcomeHub">
+          <div class="hub-brand">✦ <span>Studio Hub</span></div>
+          <p class="hub-sub">资产前置 · 三视图锚定 · 多图参考生视频 · 局部可返工</p>
+          <div class="hub-cards">
+            <button class="hub-card" data-hub="story">
+              <div class="hc-ico">🎬</div>
+              <div class="hc-t">短剧全流程</div>
+              <div class="hc-d">角色+场景+分镜一键建图</div>
+            </button>
+            <button class="hub-card" data-hub="character">
+              <div class="hc-ico">👤</div>
+              <div class="hc-t">角色三视图</div>
+              <div class="hc-d">锁定五官服装与配音音色</div>
+            </button>
+            <button class="hub-card" data-hub="shot_image">
+              <div class="hc-ico">🖼</div>
+              <div class="hc-t">图片生成</div>
+              <div class="hc-d">多图参考约束分镜首帧</div>
+            </button>
+            <button class="hub-card" data-hub="shot_video">
+              <div class="hc-ico">🎥</div>
+              <div class="hc-t">视频生成</div>
+              <div class="hc-d">Gemini Omni 多主体参考</div>
+            </button>
+          </div>
+          <div class="hub-hint">在左侧输入想法，或使用下方工具栏直接添加节点 / 拖入本地图片或视频</div>
+        </div>
+      </div>
+
+      <!-- Floating Bottom Node Toolbar -->
+      <div class="float-toolbar">
+        <button class="ft-btn" data-add="character" title="添加角色三视图卡">👤 角色</button>
+        <button class="ft-btn" data-add="scene" title="添加场景锚定卡">🏞 场景</button>
+        <button class="ft-btn" data-add="shot_image" title="添加分镜首帧图">🖼 分镜图</button>
+        <button class="ft-btn" data-add="shot_video" title="添加视频生成节点">🎥 视频</button>
+        <button class="ft-btn" data-add="audio" title="添加配音节点">🎙 配音</button>
+        <button class="ft-btn" data-add="compose" title="添加最终成片合成节点">🎞 成片</button>
+        <span class="ft-sep"></span>
+        <button class="ft-btn" id="btnUploadNode" title="上传本地图片或视频">↑ 上传</button>
+        <button class="ft-btn" id="btnAutoLayout" title="自动整齐排列节点">⊞ 整理</button>
+      </div>
+
+      <!-- Bottom-Right Zoom & Controls -->
+      <div class="zoom-box">
+        <button id="btnZoomOut" title="缩小">−</button>
+        <span id="zoomPct">100%</span>
+        <button id="btnZoomIn" title="放大">＋</button>
+        <button id="btnZoomFit" title="适应画布">⌖</button>
+      </div>
+
+      <!-- Right Node Inspector Drawer -->
+      <aside class="inspector hide" id="inspector">
+        <div class="insp-hdr">
+          <span id="inspType" class="insp-badge">节点</span>
+          <button id="btnCloseInsp" class="insp-close">✕</button>
+        </div>
+        <div class="insp-body" id="inspBody"></div>
+        <div class="insp-foot">
+          <button id="btnRunSingle" class="tb-btn primary">▶ 运行此节点</button>
+          <button id="btnRunDownstream" class="tb-btn">⏩ 重跑含下游</button>
+          <button id="btnDelNode" class="tb-btn danger">🗑</button>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Hidden File Input -->
+  <input type="file" id="hiddenUpload" class="hide" accept="image/*,video/*,audio/*" />
+
+  <!-- API Settings Modal -->
+  <div class="modal-mask hide" id="apiModal">
+    <div class="modal">
+      <div class="modal-hdr">
+        <h3>⚙ API 与模型设置（支持 Gemini / gemini-omni-1.2-flash）</h3>
+        <button class="insp-close" id="btnCloseApi">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="cfg-section">
+          <div class="cfg-sec-title">
+            <span>Gemini / Gemini Omni 主通道（生图三视图 + 多图参考视频 + VLM 质检）</span>
+            <button id="btnTestGemini" class="mini-pill">⚡ 测试连通</button>
+          </div>
+          <div class="cfg-grid">
+            <div class="fg full">
+              <label>Gemini API Key <span id="gmKeyStatus" class="muted"></span></label>
+              <input type="password" id="cfgGmKey" placeholder="输入 AIza... 密钥（留空则保留已保存的密钥）" autocomplete="off" />
+            </div>
+            <div class="fg full">
+              <label>API Base URL（官方或自定义中转地址）</label>
+              <input type="text" id="cfgGmUrl" placeholder="https://generativelanguage.googleapis.com/v1beta" />
+            </div>
+            <div class="fg">
+              <label>编剧 / Agent 模型</label>
+              <input type="text" id="cfgGmLlm" placeholder="gemini-3.8-flash" />
+            </div>
+            <div class="fg">
+              <label>角色三视图 / 分镜生图模型</label>
+              <input type="text" id="cfgGmImg" placeholder="gemini-3.1-flash-image" />
+            </div>
+            <div class="fg">
+              <label>视频生成模型</label>
+              <input type="text" id="cfgGmVid" placeholder="gemini-omni-1.2-flash" />
+            </div>
+            <div class="fg">
+              <label>VLM 一致性 QC 模型</label>
+              <input type="text" id="cfgGmQc" placeholder="gemini-3.8-flash" />
+            </div>
+          </div>
+          <div id="testGmMsg" class="test-msg"></div>
+        </div>
+
+        <div class="cfg-section">
+          <div class="cfg-sec-title">
+            <span>OpenAI 兼容通道（可选：阿里云百炼 Qwen / DeepSeek / 中转站编剧）</span>
+            <button id="btnTestOpenai" class="mini-pill">⚡ 测试连通</button>
+          </div>
+          <div class="cfg-grid">
+            <div class="fg">
+              <label>优先编剧通道</label>
+              <select id="cfgProvider">
+                <option value="gemini">优先 Gemini</option>
+                <option value="openai_compat">优先 OpenAI 兼容</option>
+              </select>
+            </div>
+            <div class="fg">
+              <label>LLM 模型名</label>
+              <input type="text" id="cfgOcModel" placeholder="qwen-plus" />
+            </div>
+            <div class="fg full">
+              <label>API Key <span id="ocKeyStatus" class="muted"></span></label>
+              <input type="password" id="cfgOcKey" placeholder="sk-...（可选，留空保留已保存密钥）" autocomplete="off" />
+            </div>
+            <div class="fg full">
+              <label>Base URL</label>
+              <input type="text" id="cfgOcUrl" placeholder="https://dashscope.aliyuncs.com/compatible-mode/v1" />
+            </div>
+          </div>
+          <div id="testOcMsg" class="test-msg"></div>
+        </div>
+
+        <div class="cfg-section">
+          <div class="cfg-sec-title"><span>一致性与默认出片策略</span></div>
+          <div class="cfg-grid three">
+            <div class="fg">
+              <label>分辨率</label>
+              <select id="cfgRes">
+                <option value="720P">720P (推荐)</option>
+                <option value="1080P">1080P</option>
+              </select>
+            </div>
+            <div class="fg">
+              <label>单镜默认时长 (秒)</label>
+              <input type="number" id="cfgSec" min="3" max="15" value="5" />
+            </div>
+            <div class="fg">
+              <label>QC 最低分阈值</label>
+              <input type="number" id="cfgQcThresh" min="40" max="95" value="75" />
+            </div>
+          </div>
+          <div class="cfg-checks">
+            <label><input type="checkbox" id="cfgThreeView" checked /> 角色卡默认生成「正/侧/背三视图」</label>
+            <label><input type="checkbox" id="cfgEnableQc" checked /> 分镜首帧自动 VLM 一致性打分，低于阈值自动重绘</label>
+          </div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <span class="muted">密钥仅加密/本地保存在软件目录 studio-data/，不会写入 C 盘</span>
+        <div>
+          <button id="btnCancelApi" class="tb-btn">取消</button>
+          <button id="btnSaveApi" class="tb-btn primary">保存设置</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Local Media Picker Modal -->
+  <div class="modal-mask hide" id="localModal">
+    <div class="modal">
+      <div class="modal-hdr">
+        <h3>📁 从「魔王工作台」下载目录导入素材到画布</h3>
+        <button class="insp-close" id="btnCloseLocal">✕</button>
+      </div>
+      <div class="modal-body" id="localList"></div>
+    </div>
+  </div>
+
+  <!-- Lightbox Preview Modal -->
+  <div class="modal-mask hide" id="lightboxModal">
+    <div class="lightbox" id="lightboxContent"></div>
+  </div>
+
+  <div class="toast hide" id="toast"></div>
+  <script src="/studio_ui/studio.js"></script>
+</body>
+</html>

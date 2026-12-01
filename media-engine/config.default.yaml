@@ -1,0 +1,52 @@
+# Default configuration for video-watermark-workflow
+
+tools:
+  ffmpeg: ""     # Empty = auto-detect via PATH or common install locations
+  ffprobe: ""    # Empty = auto-detect via PATH or common install locations
+  lama_model: "models/lama_fp32.onnx"
+
+detection:
+  sample_frames: 24
+  corner_w_ratio: 0.48
+  corner_h_ratio: 0.14
+  morph_thresh: 22
+  stable_ratio: 0.70
+  alpha_frames_cap: 300
+  min_pan_px: 45.0
+
+routing:
+  mode: "auto"   # auto | temporal | lama | unblend
+
+temporal:
+  strip_pad_x: 420
+  strip_pad_y: 220
+  pad_margin: 18
+  dis_preset: "fast"       # fast | medium
+  max_candidates: 8
+  max_mae: 6.0
+  enable_pass2: true
+  pass2_sweeps: 3
+  enable_pass3_polish: true
+  lama_fallback_cov: 0.985
+  use_unblend_guide: true
+
+lama:
+  ort_threads: 8
+  margin_ratio: 0.42
+  feather_sigma: 2.0
+
+export:
+  crf: 16
+  preset: "medium"
+  pix_fmt: "yuv420p"
+  audio_copy: true
+  faststart: true
+  preserve_color: true
+  suffix: "_无水印"
+
+qa:
+  sample_count: 12
+  edge_ratio_warn: 1.40
+  dark_diff_warn: 6.5
+  save_verify_sheet: true
+  keep_artifacts: true

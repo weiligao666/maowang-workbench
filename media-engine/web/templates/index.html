@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>视频去水印自动化工作流 · Video Watermark Workflow</title>
+<style>
+  :root {
+    --bg: #0c0f14; --card: #151a22; --card2: #1c232e; --line: #283140;
+    --tx: #e9edf5; --dim: #8f9bb0; --acc: #4aa8ff; --ok: #3ddc97; --warn: #ffb454; --err: #ff6262;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: radial-gradient(850px 420px at 15% -10%, rgba(74,168,255,.14), transparent 60%), var(--bg);
+    color: var(--tx); font: 14px/1.6 "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+    padding: 28px 18px 56px;
+  }
+  .wrap { max-width: 960px; margin: 0 auto; }
+  h1 { font-size: 19px; margin: 0 0 4px; }
+  .sub { color: var(--dim); font-size: 12.5px; margin-bottom: 18px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px; margin-bottom: 14px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  label { display: block; font-size: 12px; color: var(--dim); margin-bottom: 4px; }
+  input, select {
+    width: 100%; background: var(--card2); border: 1px solid var(--line); color: var(--tx);
+    border-radius: 9px; padding: 10px 12px; font-size: 13.5px; outline: none;
+  }
+  input:focus, select:focus { border-color: var(--acc); }
+  .actions { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+  button {
+    border: 0; border-radius: 9px; padding: 10px 18px; font-weight: 600; font-size: 13.5px;
+    cursor: pointer; background: var(--acc); color: #09131f;
+  }
+  button.sec { background: transparent; border: 1px solid var(--line); color: var(--tx); }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  .bar { height: 8px; border-radius: 4px; background: #222a36; overflow: hidden; margin: 10px 0; }
+  .bar i { display: block; height: 100%; width: 0%; background: linear-gradient(90deg, var(--acc), var(--ok)); transition: width .25s; }
+  pre {
+    background: #0b0d12; border: 1px solid var(--line); border-radius: 9px; padding: 12px;
+    font-size: 12px; max-height: 240px; overflow: auto; white-space: pre-wrap; color: #c7d1e3;
+  }
+  .badge { display: inline-block; padding: 2px 9px; border-radius: 99px; font-size: 11.5px; font-weight: 600; background: rgba(74,168,255,.15); color: var(--acc); }
+  .badge.ok { background: rgba(61,220,151,.15); color: var(--ok); }
+  .badge.err { background: rgba(255,98,98,.15); color: var(--err); }
+  img.qa { max-width: 100%; border-radius: 9px; border: 1px solid var(--line); margin-top: 10px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>视频去水印自动化工作流</h1>
+  <div class="sub">Probe 元数据 → 水印自动定位与透明/位移判别 → Temporal / LaMa 智能路由 → 无锁封装 → 自动质检</div>
+
+  <div class="card">
+    <div class="grid">
+      <div>
+        <label>输入视频路径或目录（批量模式）</label>
+        <input id="path" type="text" placeholder="例如 程序目录\下载\示例视频.mp4">
+      </div>
+      <div>
+        <label>输出路径 / 输出目录（留空则自动加 _无水印）</label>
+        <input id="output" type="text" placeholder="可选，留空自动生成">
+      </div>
+    </div>
+    <div class="grid" style="margin-top: 10px;">
+      <div>
+        <label>修复路由模式</label>
+        <select id="mode">
+          <option value="auto">auto（自动判别 Temporal / LaMa）</option>
+          <option value="temporal">temporal（高保真时域光流 + LaMa兜底）</option>
+          <option value="lama">lama（LaMa 语义修复，适合静态/纯不透明）</option>
+          <option value="unblend">unblend（纯反混合，极速）</option>
+        </select>
+      </div>
+      <div>
+        <label>类型与画质 (CRF)</label>
+        <div style="display:flex; gap:8px;">
+          <select id="batch"><option value="0">单视频</option><option value="1">目录批量</option></select>
+          <input id="crf" type="number" value="16" min="10" max="28" style="max-width:110px;">
+        </div>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="sec" onclick="inspectVideo()">1. 检测与路由诊断</button>
+      <button onclick="startJob()">2. 启动去水印工作流</button>
+    </div>
+  </div>
+
+  <div class="card" id="inspectCard" style="display:none;">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <strong>检测诊断结果</strong>
+      <span class="badge" id="routeBadge">-</span>
+    </div>
+    <pre id="inspectJson"></pre>
+  </div>
+
+  <div class="card" id="jobCard" style="display:none;">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <strong>任务进度：<span id="stageText">queued</span></strong>
+      <span class="badge" id="statusBadge">running</span>
+    </div>
+    <div class="bar"><i id="barFill"></i></div>
+    <pre id="logBox"></pre>
+    <div id="qaArea" style="display:none;">
+      <strong>质检对比图（Before | After）</strong>
+      <div id="qaSummary" class="sub" style="margin-top:4px;"></div>
+      <img id="qaImg" class="qa" alt="QA verification">
+    </div>
+  </div>
+</div>
+
+<script>
+let pollTimer = null;
+
+async function inspectVideo() {
+  const path = document.getElementById("path").value.trim();
+  const res = await fetch("/api/inspect", {
+    method: "POST", headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({path})
+  });
+  const data = await res.json();
+  document.getElementById("inspectCard").style.display = "block";
+  if (!res.ok) {
+    document.getElementById("routeBadge").textContent = "ERROR";
+    document.getElementById("inspectJson").textContent = data.error || "Failed";
+    return;
+  }
+  document.getElementById("routeBadge").textContent = data.analysis.detected
+    ? `route: ${data.analysis.recommended_route} | ${data.analysis.corner}`
+    : "no watermark";
+  document.getElementById("inspectJson").textContent = JSON.stringify(data, null, 2);
+}
+
+async function startJob() {
+  const payload = {
+    path: document.getElementById("path").value.trim(),
+    output: document.getElementById("output").value.trim(),
+    mode: document.getElementById("mode").value,
+    batch: document.getElementById("batch").value === "1",
+    crf: Number(document.getElementById("crf").value || 16)
+  };
+  const res = await fetch("/api/run", {
+    method: "POST", headers: {"Content-Type": "application/json"},
+    body: JSON.stringify(payload)
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    alert(data.error || "Failed to start");
+    return;
+  }
+  document.getElementById("jobCard").style.display = "block";
+  document.getElementById("qaArea").style.display = "none";
+  if (pollTimer) clearInterval(pollTimer);
+  pollTimer = setInterval(() => pollJob(data.job_id), 800);
+}
+
+async function pollJob(jid) {
+  const res = await fetch(`/api/job/${jid}`);
+  const j = await res.json();
+  document.getElementById("stageText").textContent = `${j.stage} (${j.progress}%)`;
+  document.getElementById("barFill").style.width = `${j.progress}%`;
+  const sb = document.getElementById("statusBadge");
+  sb.textContent = j.status;
+  sb.className = "badge " + (j.status === "done" ? "ok" : j.status === "error" ? "err" : "");
+  document.getElementById("logBox").textContent = (j.logs || []).join("\n");
+  if (j.status !== "running") {
+    clearInterval(pollTimer);
+    if (j.result && j.result.qa && j.result.qa.verify_sheet_path) {
+      document.getElementById("qaArea").style.display = "block";
+      const qa = j.result.qa;
+      document.getElementById("qaSummary").textContent =
+        `passed=${qa.passed} | corr ${qa.src_wm_corr_mean} -> ${qa.dst_wm_corr_mean} | edge_ratio ${qa.src_edge_ratio_mean} -> ${qa.dst_edge_ratio_mean} | output: ${j.result.output_path}`;
+      document.getElementById("qaImg").src = `/api/artifact?path=${encodeURIComponent(qa.verify_sheet_path)}`;
+    }
+  }
+}
+</script>
+</body>
+</html>
