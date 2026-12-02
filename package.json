@@ -1,7 +1,7 @@
 {
   "name": "maowang-workbench",
-  "version": "1.0.0",
-  "description": "魔王工作台（开源纯净桌面版）— 集成 AI 长视频节点创作画布与多媒体寻源/去水印工作流",
+  "version": "2.0.0",
+  "description": "魔王工作台 v2.0（100% 开源纯净桌面版）— 多平台解析批量下载 + 本地离线文案提取 + 视频寻源与去水印 + AI 长视频创作画布",
   "main": "electron/main.js",
   "author": "weiligao666",
   "license": "MIT",
@@ -27,6 +27,15 @@
       ".env.example"
     ],
     "extraResources": [
+      {
+        "from": "collector-engine",
+        "to": "collector-engine",
+        "filter": [
+          "**/*",
+          "!**/__pycache__/**",
+          "!models/**"
+        ]
+      },
       {
         "from": "studio-backend",
         "to": "studio-backend",

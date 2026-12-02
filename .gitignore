@@ -15,6 +15,10 @@ __pycache__/
 studio-backend/imagegen.channels.json
 media-engine/web/cookie_v.txt
 **/studio_settings.json
+**/collector_settings.json
+**/collector_cookies.txt
+collector-engine/models/
+models/
 
 # Runtime Data, Logs, Models & Media Downloads
 studio-data/

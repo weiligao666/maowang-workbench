@@ -146,19 +146,28 @@
       <div class="brand">
         <div class="brand-icon">👑</div>
         <span class="brand-title">魔王工作台</span>
-        <span class="brand-tag">开源纯净桌面版</span>
+        <span class="brand-tag">v2.0 100% 开源版</span>
       </div>
 
       <nav class="tabs">
-        <button class="tab-btn active" id="tab-studio" onclick="switchTab('studio')">
-          <span class="dot starting" id="dot-studio"></span>
-          <span>🎨 AI 创作画布</span>
-          <span class="port-pill" id="port-studio"></span>
+        <button class="tab-btn active" id="tab-collector" onclick="switchTab('collector')">
+          <span class="dot starting" id="dot-collector"></span>
+          <span>📥 多平台解析下载</span>
+          <span class="port-pill" id="port-collector"></span>
+        </button>
+        <button class="tab-btn" id="tab-asr" onclick="switchTab('asr')">
+          <span class="dot starting" id="dot-asr"></span>
+          <span>🎙️ 离线文案提取</span>
         </button>
         <button class="tab-btn" id="tab-media" onclick="switchTab('media')">
           <span class="dot starting" id="dot-media"></span>
           <span>🎬 视频寻源与去水印</span>
           <span class="port-pill" id="port-media"></span>
+        </button>
+        <button class="tab-btn" id="tab-studio" onclick="switchTab('studio')">
+          <span class="dot starting" id="dot-studio"></span>
+          <span>🎨 AI 创作画布</span>
+          <span class="port-pill" id="port-studio"></span>
         </button>
       </nav>
 
@@ -170,7 +179,37 @@
     </header>
 
     <main class="stage">
-      <section class="pane active" id="pane-studio">
+      <section class="pane active" id="pane-collector">
+        <iframe id="frame-collector" src="about:blank"></iframe>
+        <div class="overlay" id="overlay-collector">
+          <div class="status-card">
+            <h2 id="title-collector">正在启动多平台解析与下载引擎...</h2>
+            <p id="desc-collector">正在本地拉起开源 yt-dlp 解析服务，请稍候 1~3 秒。</p>
+            <div id="help-collector" style="display:none;">
+              <code>pip install -r requirements.txt</code><br />
+              <button class="primary-btn" onclick="restartSvc('collector')">重试启动</button>
+              <button class="primary-btn" style="background:#334155;" onclick="toggleLogs()">查看日志</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="pane" id="pane-asr">
+        <iframe id="frame-asr" src="about:blank"></iframe>
+        <div class="overlay" id="overlay-asr">
+          <div class="status-card">
+            <h2 id="title-asr">正在启动本地离线文案提取引擎...</h2>
+            <p id="desc-asr">基于开源 SenseVoice / faster-whisper，请稍候。</p>
+            <div id="help-asr" style="display:none;">
+              <code>pip install -r requirements.txt</code><br />
+              <button class="primary-btn" onclick="restartSvc('collector')">重试启动</button>
+              <button class="primary-btn" style="background:#334155;" onclick="toggleLogs()">查看日志</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="pane" id="pane-studio">
         <iframe id="frame-studio" src="about:blank"></iframe>
         <div class="overlay" id="overlay-studio">
           <div class="status-card">
@@ -204,6 +243,7 @@
         <div class="log-head">
           <h3>📋 本地引擎实时日志</h3>
           <div style="display:flex;gap:6px;">
+            <button class="tool-btn" onclick="restartSvc('collector')">重启解析</button>
             <button class="tool-btn" onclick="restartSvc('studio')">重启画布</button>
             <button class="tool-btn" onclick="restartSvc('media')">重启媒体</button>
             <button class="tool-btn" onclick="toggleLogs()">关闭</button>
@@ -215,13 +255,14 @@
   </div>
 
   <script>
-    let activeTab = 'studio';
-    const loadedUrl = { studio: '', media: '' };
+    let activeTab = 'collector';
+    const ALL_TABS = ['collector', 'asr', 'media', 'studio'];
+    const loadedUrl = { collector: '', asr: '', studio: '', media: '' };
     const logLines = [];
 
     function switchTab(id) {
       activeTab = id;
-      for (const k of ['studio', 'media']) {
+      for (const k of ALL_TABS) {
         document.getElementById('tab-' + k).classList.toggle('active', k === id);
         document.getElementById('pane-' + k).classList.toggle('active', k === id);
       }
@@ -242,6 +283,7 @@
 
     async function restartSvc(id) {
       loadedUrl[id] = '';
+      if (id === 'collector') loadedUrl.asr = '';
       if (window.maowangDesktop) {
         const st = await window.maowangDesktop.restartService(id);
         applyState(st);
@@ -256,40 +298,46 @@
       el.scrollTop = el.scrollHeight;
     }
 
+    function syncPane(tabId, svc, suffixUrl) {
+      const dot = document.getElementById('dot-' + tabId);
+      const portEl = document.getElementById('port-' + tabId);
+      const overlay = document.getElementById('overlay-' + tabId);
+      const title = document.getElementById('title-' + tabId);
+      const desc = document.getElementById('desc-' + tabId);
+      const help = document.getElementById('help-' + tabId);
+      const frame = document.getElementById('frame-' + tabId);
+
+      if (dot) dot.className = 'dot ' + (svc.status || 'stopped');
+      if (portEl) portEl.textContent = svc.port ? ':' + svc.port : '';
+
+      if (svc.status === 'ready' && svc.url) {
+        const targetUrl = svc.url + (suffixUrl || '');
+        overlay.classList.add('hidden');
+        if (loadedUrl[tabId] !== targetUrl) {
+          loadedUrl[tabId] = targetUrl;
+          frame.src = targetUrl;
+        }
+      } else if (svc.status === 'error') {
+        overlay.classList.remove('hidden');
+        title.textContent = svc.name + ' 启动失败';
+        desc.textContent = svc.error || '请确认本地 Python 依赖已安装。';
+        help.style.display = 'block';
+      } else {
+        overlay.classList.remove('hidden');
+        title.textContent = '正在启动 ' + svc.name + '...';
+        desc.textContent = '正在本地拉起服务 (127.0.0.1:' + (svc.port || '...') + ')，请稍候。';
+        help.style.display = 'none';
+      }
+    }
+
     function applyState(state) {
       if (!state || !state.services) return;
-      for (const id of ['studio', 'media']) {
-        const s = state.services[id];
-        if (!s) continue;
-        const dot = document.getElementById('dot-' + id);
-        const portEl = document.getElementById('port-' + id);
-        const overlay = document.getElementById('overlay-' + id);
-        const title = document.getElementById('title-' + id);
-        const desc = document.getElementById('desc-' + id);
-        const help = document.getElementById('help-' + id);
-        const frame = document.getElementById('frame-' + id);
-
-        dot.className = 'dot ' + (s.status || 'stopped');
-        portEl.textContent = s.port ? ':' + s.port : '';
-
-        if (s.status === 'ready' && s.url) {
-          overlay.classList.add('hidden');
-          if (loadedUrl[id] !== s.url) {
-            loadedUrl[id] = s.url;
-            frame.src = s.url;
-          }
-        } else if (s.status === 'error') {
-          overlay.classList.remove('hidden');
-          title.textContent = s.name + ' 启动失败';
-          desc.textContent = s.error || '请确认本地 Python 依赖已安装。';
-          help.style.display = 'block';
-        } else {
-          overlay.classList.remove('hidden');
-          title.textContent = '正在启动 ' + s.name + '...';
-          desc.textContent = '正在本地拉起服务 (127.0.0.1:' + (s.port || '...') + ')，请稍候。';
-          help.style.display = 'none';
-        }
+      if (state.services.collector) {
+        syncPane('collector', state.services.collector, '?view=download');
+        syncPane('asr', state.services.collector, '?view=asr');
       }
+      if (state.services.studio) syncPane('studio', state.services.studio, '');
+      if (state.services.media) syncPane('media', state.services.media, '');
     }
 
     async function boot() {
@@ -297,8 +345,10 @@
       window.maowangDesktop.onState(applyState);
       window.maowangDesktop.onLog((p) => appendLog(p.line));
       const initial = await window.maowangDesktop.getState();
-      for (const id of ['studio', 'media']) {
-        for (const l of (initial.services[id].logs || [])) appendLog(l);
+      for (const id of ['collector', 'studio', 'media']) {
+        if (initial.services[id]) {
+          for (const l of (initial.services[id].logs || [])) appendLog(l);
+        }
       }
       applyState(initial);
     }

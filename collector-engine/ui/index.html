@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>魔王工作台 · 多平台解析下载 & 离线文案提取</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card: #131d33;
+      --tile: #1a2744;
+      --input: #0e1628;
+      --border: #253657;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --blue: #3b82f6;
+      --cyan: #38bdf8;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --purple: #8b5cf6;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg); color: var(--text);
+      font-family: "Microsoft YaHei UI", "Segoe UI", system-ui, sans-serif;
+      min-height: 100vh; padding: 18px 20px 28px;
+    }
+    .wrap { max-width: 1360px; margin: 0 auto; }
+
+    .header {
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+      gap: 12px; margin-bottom: 16px;
+    }
+    .header h1 { font-size: 20px; display: flex; align-items: center; gap: 10px; }
+    .sub-tabs {
+      display: inline-flex; gap: 6px; background: var(--card); padding: 4px;
+      border-radius: 10px; border: 1px solid var(--border);
+    }
+    .sub-tab {
+      border: none; background: transparent; color: var(--muted); cursor: pointer;
+      padding: 7px 16px; border-radius: 7px; font-size: 13px; font-weight: 600;
+    }
+    .sub-tab.active { background: var(--blue); color: #fff; }
+    .pills { display: flex; gap: 8px; flex-wrap: wrap; }
+    .pill {
+      font-size: 12px; padding: 4px 10px; border-radius: 999px;
+      border: 1px solid var(--border); background: var(--card); color: var(--muted);
+    }
+    .pill.ok { border-color: rgba(16,185,129,.45); background: rgba(16,185,129,.14); color: #6ee7b7; }
+    .pill.warn { border-color: rgba(245,158,11,.45); background: rgba(245,158,11,.14); color: #fcd34d; }
+
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      padding: 16px; margin-bottom: 14px;
+    }
+    .card-title {
+      font-size: 14px; font-weight: 700; margin-bottom: 10px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    textarea, input[type="text"], select {
+      background: var(--input); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 9px 11px; font-size: 13px; font-family: inherit;
+      outline: none;
+    }
+    textarea:focus, input:focus, select:focus { border-color: var(--blue); }
+    textarea { width: 100%; resize: vertical; line-height: 1.55; }
+
+    .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .row-between { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .mt-10 { margin-top: 10px; }
+
+    .btn {
+      border: 1px solid var(--border); background: var(--tile); color: var(--text);
+      padding: 8px 14px; border-radius: 8px; font-size: 13px; font-weight: 600;
+      cursor: pointer; transition: all .15s;
+    }
+    .btn:hover { background: #24365c; }
+    .btn:disabled { opacity: .5; cursor: not-allowed; }
+    .btn.primary { background: var(--blue); border-color: var(--blue); color: #fff; }
+    .btn.primary:hover { background: #2563eb; }
+    .btn.green { background: var(--green); border-color: var(--green); color: #fff; }
+    .btn.green:hover { background: #059669; }
+    .btn.amber { background: #b45309; border-color: var(--amber); color: #fff; }
+    .btn.sm { padding: 4px 10px; font-size: 12px; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td {
+      padding: 9px 8px; border-bottom: 1px solid rgba(37, 54, 87, .75); text-align: left;
+      vertical-align: middle;
+    }
+    th { color: var(--muted); font-size: 12px; font-weight: 600; background: rgba(14,22,40,.6); }
+    tr:hover td { background: rgba(59,130,246,.07); }
+    .badge {
+      display: inline-block; padding: 2px 7px; border-radius: 6px; font-size: 11px; font-weight: 600;
+      background: rgba(56,189,248,.15); color: var(--cyan);
+    }
+    .st-pending { color: var(--muted); }
+    .st-downloading { color: var(--cyan); font-weight: 600; }
+    .st-done { color: #34d399; font-weight: 600; }
+    .st-failed { color: #f87171; font-weight: 600; }
+
+    .log-box {
+      background: var(--input); border: 1px solid var(--border); border-radius: 8px;
+      padding: 10px 12px; font-family: Consolas, monospace; font-size: 12px;
+      color: #bae6fd; max-height: 150px; overflow-y: auto; white-space: pre-wrap;
+    }
+    .split-2 { display: grid; grid-template-columns: 1.15fr 1fr; gap: 14px; }
+    @media (max-width: 960px) { .split-2 { grid-template-columns: 1fr; } }
+
+    .recent-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 8px 10px; border-radius: 8px; background: var(--input);
+      border: 1px solid var(--border); margin-bottom: 6px; font-size: 12.5px;
+    }
+    .prog-track {
+      height: 10px; background: var(--input); border-radius: 999px; overflow: hidden;
+      border: 1px solid var(--border); margin: 10px 0;
+    }
+    .prog-fill {
+      height: 100%; width: 0%; background: linear-gradient(90deg, var(--blue), var(--green));
+      transition: width .25s ease;
+    }
+    .view { display: none; }
+    .view.active { display: block; }
+    .modal-mask {
+      position: fixed; inset: 0; background: rgba(0,0,0,.65);
+      display: none; align-items: center; justify-content: center; z-index: 50; padding: 20px;
+    }
+    .modal-mask.open { display: flex; }
+    .modal {
+      max-width: 600px; width: 100%; background: var(--card); border: 1px solid var(--border);
+      border-radius: 12px; padding: 18px;
+    }
+    .hint { font-size: 12px; color: var(--muted); line-height: 1.6; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="header">
+      <div class="row">
+        <h1>📥 开源多平台解析 & 离线文案提取</h1>
+        <div class="sub-tabs">
+          <button class="sub-tab active" id="stab-download" onclick="switchView('download')">📥 链接解析与批量下载</button>
+          <button class="sub-tab" id="stab-asr" onclick="switchView('asr')">🎙️ 本地离线文案提取</button>
+        </div>
+      </div>
+      <div class="pills">
+        <span class="pill" id="pillYtdlp">yt-dlp: 检测中</span>
+        <span class="pill" id="pillFfmpeg">ffmpeg: 检测中</span>
+        <span class="pill" id="pillAsr">离线识别: 检测中</span>
+      </div>
+    </div>
+
+    <!-- ==================== VIEW 1: DOWNLOAD ==================== -->
+    <section class="view active" id="view-download">
+      <div class="card">
+        <div class="card-title">
+          <span>① 粘贴分享口令或作品链接（支持一次粘贴多条，自动提取 URL）</span>
+          <div class="row">
+            <button class="btn sm" onclick="openCookieModal()">🍪 Cookie / 1080P+ 配置</button>
+            <button class="btn sm" onclick="$('rawInput').value=''">清空</button>
+          </div>
+        </div>
+        <textarea id="rawInput" rows="4" placeholder="直接粘贴抖音、快手、小红书、B站、YouTube 等分享口令、整段文案或作品主页链接（每行一条或混在一起均可，系统会自动识别全部链接）..."></textarea>
+        <div class="row-between mt-10">
+          <div class="row">
+            <label class="hint">画质：</label>
+            <select id="selQuality">
+              <option value="best">最高原画 (MP4)</option>
+              <option value="1080p">1080P 优先 (MP4)</option>
+              <option value="720p">720P 省流 (MP4)</option>
+              <option value="audio_mp3">仅提取音频 (MP3)</option>
+            </select>
+            <label class="hint">并发：</label>
+            <select id="selParallel">
+              <option value="1">1 路</option>
+              <option value="2">2 路</option>
+              <option value="3" selected>3 路 (推荐)</option>
+              <option value="5">5 路</option>
+            </select>
+            <label class="hint">命名：</label>
+            <select id="selNameRule">
+              <option value="index_title">序号_标题</option>
+              <option value="author_title">作者_标题</option>
+              <option value="title">仅标题</option>
+            </select>
+            <label class="hint"><input type="checkbox" id="chkAuthorDir" /> 按作者建目录</label>
+          </div>
+          <div class="row">
+            <button class="btn primary" id="btnParse" onclick="doParse()">🔍 一键解析作品清单</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span id="tblHeader">② 作品清单（勾选后批量无水印下载，共 0 条）</span>
+          <div class="row">
+            <input type="text" id="filterKw" placeholder="按标题/作者筛选..." style="width:180px;padding:5px 9px;" oninput="renderTable()" />
+            <button class="btn sm" onclick="selectAll(true)">全选</button>
+            <button class="btn sm" onclick="selectAll(false)">取消全选</button>
+            <button class="btn amber sm" id="btnRetryFailed" onclick="retryFailed()" style="display:none;">🔁 重下所有失败项</button>
+            <button class="btn green" id="btnDownload" onclick="startDownload()">🚀 开始批量下载选中作品</button>
+          </div>
+        </div>
+        <div style="overflow-x:auto;max-height:340px;overflow-y:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:36px;"><input type="checkbox" id="chkAll" onchange="selectAll(this.checked)" /></th>
+                <th style="width:46px;">#</th>
+                <th style="width:82px;">平台</th>
+                <th>作品标题</th>
+                <th style="width:130px;">作者</th>
+                <th style="width:70px;">时长</th>
+                <th style="width:92px;">画质</th>
+                <th style="width:130px;">状态</th>
+                <th style="width:96px;">联动</th>
+              </tr>
+            </thead>
+            <tbody id="itemsBody">
+              <tr><td colspan="9" class="hint" style="text-align:center;padding:28px;">粘贴分享口令或链接后点击「一键解析作品清单」，完全免费、无次数限制。</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="mt-10 row-between">
+          <span class="hint" id="saveDirHint">保存目录：--</span>
+          <button class="btn sm" onclick="pickSaveDir()">📁 更改保存目录</button>
+        </div>
+        <div class="log-box mt-10" id="dlLog">等待解析任务...</div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: OFFLINE ASR ==================== -->
+    <section class="view" id="view-asr">
+      <div class="split-2">
+        <div>
+          <div class="card">
+            <div class="card-title"><span>① 选择要提取文案的本地视频 / 音频</span></div>
+            <div class="row">
+              <input type="text" id="asrFilePath" placeholder="选择本地 .mp4 / .mkv / .mp3 / .wav 文件路径..." style="flex:1;" />
+              <button class="btn" onclick="pickAsrFile()">📂 浏览文件</button>
+            </div>
+            <div class="row mt-10">
+              <label class="hint">识别语言：</label>
+              <select id="selAsrLang">
+                <option value="auto">自动识别 (中/英/日/韩/粤)</option>
+                <option value="zh">中文优先</option>
+                <option value="en">英文</option>
+                <option value="yue">粤语</option>
+                <option value="ja">日语</option>
+              </select>
+              <button class="btn green" id="btnRunAsr" onclick="startAsr()">🎙️ 开始离线提取文案 & SRT</button>
+            </div>
+            <div class="prog-track"><div class="prog-fill" id="asrProg"></div></div>
+            <div class="hint" id="asrStage">就绪：全程在本地离线 CPU 推理，零 API 费用。</div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">
+              <span>⚙️ 开源离线模型配置（SenseVoice / faster-whisper）</span>
+              <button class="btn sm" onclick="pickModelDir()">📁 选择模型目录</button>
+            </div>
+            <div class="row">
+              <input type="text" id="asrModelDir" placeholder="指向包含 model.int8.onnx 与 tokens.txt 的本地目录..." style="flex:1;" />
+              <button class="btn sm primary" onclick="saveAsrModelDir()">保存</button>
+            </div>
+            <p class="hint mt-10" id="asrEnvGuide">
+              引擎说明：安装 <code>pip install sherpa-onnx</code> 并放入开源 Apache-2.0 <b>SenseVoice</b> 模型（<code>model.int8.onnx</code> + <code>tokens.txt</code>）即可秒级离线识别；或者直接 <code>pip install faster-whisper</code> 自动免配置使用。
+            </p>
+          </div>
+
+          <div class="card">
+            <div class="card-title">
+              <span>📂 最近下载的本地音视频（点一下直接送入提取）</span>
+              <button class="btn sm" onclick="loadRecentFiles()">刷新</button>
+            </div>
+            <div id="recentFilesBox" style="max-height:220px;overflow-y:auto;"></div>
+          </div>
+        </div>
+
+        <div>
+          <div class="card">
+            <div class="card-title">
+              <span>📝 提取出的纯文本文案（已自动保存 .txt）</span>
+              <button class="btn sm primary" onclick="copyText('asrTextOut')">📋 复制全文</button>
+            </div>
+            <textarea id="asrTextOut" rows="11" placeholder="识别完成后，完整带标点文案将显示在这里..."></textarea>
+          </div>
+
+          <div class="card">
+            <div class="card-title">
+              <span>🎞️ 带时间轴 SRT 字幕（已自动保存 .srt，可直接拖进剪映 / AI 画布）</span>
+              <button class="btn sm primary" onclick="copyText('asrSrtOut')">📋 复制 SRT</button>
+            </div>
+            <textarea id="asrSrtOut" rows="10" style="font-family:Consolas,monospace;font-size:12px;" placeholder="1&#10;00:00:00,000 --> 00:00:05,200&#10;字幕内容..."></textarea>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Cookie Config Modal -->
+  <div class="modal-mask" id="cookieModal">
+    <div class="modal">
+      <div class="card-title">
+        <span>🍪 平台登录态 Cookie 配置（仅存本地，用于获取 1080P+ 高清）</span>
+        <button class="btn sm" onclick="closeCookieModal()">关闭</button>
+      </div>
+      <div class="row">
+        <label class="hint">自动读取浏览器 Cookie（推荐）：</label>
+        <select id="selBrowserCookie">
+          <option value="">不自动读取</option>
+          <option value="edge">Microsoft Edge</option>
+          <option value="chrome">Google Chrome</option>
+          <option value="firefox">Firefox</option>
+        </select>
+      </div>
+      <p class="hint mt-10">或者直接粘贴 Netscape 格式 <code>cookies.txt</code> 内容（留空并保存则清除本地 Cookie 文件）：</p>
+      <textarea id="cookieText" rows="6" class="mt-10" placeholder="# Netscape HTTP Cookie File..."></textarea>
+      <div class="row-between mt-10">
+        <span class="hint" id="cookieStateHint">状态：未导入 cookies.txt</span>
+        <button class="btn primary" onclick="saveCookieConfig()">保存 Cookie 配置</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    let parsedItems = [];
+    let currentDlJobId = '';
+    let dlPollTimer = null;
+    let asrPollTimer = null;
+
+    function switchView(v) {
+      for (const k of ['download', 'asr']) {
+        $('view-' + k).classList.toggle('active', k === v);
+        $('stab-' + k).classList.toggle('active', k === v);
+      }
+      if (v === 'asr') loadRecentFiles();
+    }
+
+    function fmtDur(sec) {
+      sec = Number(sec || 0);
+      if (!sec) return '-';
+      const m = Math.floor(sec / 60), s = sec % 60;
+      return `${m}:${String(s).padStart(2, '0')}`;
+    }
+
+    async function loadHealth() {
+      try {
+        const r = await fetch('/api/collector/health');
+        const d = await r.json();
+        $('pillYtdlp').textContent = d.ytdlp_ok ? `yt-dlp: 就绪 (${d.ytdlp_mode})` : 'yt-dlp: 未安装';
+        $('pillYtdlp').className = 'pill ' + (d.ytdlp_ok ? 'ok' : 'warn');
+        $('pillFfmpeg').textContent = d.ffmpeg_ok ? 'ffmpeg: 就绪' : 'ffmpeg: 未找到';
+        $('pillFfmpeg').className = 'pill ' + (d.ffmpeg_ok ? 'ok' : 'warn');
+        const asrOk = d.asr && d.asr.ready;
+        $('pillAsr').textContent = asrOk ? '离线识别: 已就绪' : '离线识别: 待配置模型/引擎';
+        $('pillAsr').className = 'pill ' + (asrOk ? 'ok' : 'warn');
+
+        const s = d.settings || {};
+        $('selQuality').value = s.quality || 'best';
+        $('selParallel').value = String(s.parallel || 3);
+        $('selNameRule').value = s.name_rule || 'index_title';
+        $('chkAuthorDir').checked = Boolean(s.dir_by_author);
+        $('selBrowserCookie').value = s.browser_cookies || '';
+        $('saveDirHint').textContent = '保存目录：' + (s.save_dir || '--');
+        $('asrModelDir').value = (d.asr && d.asr.model_dir) || s.asr_model_dir || '';
+        $('selAsrLang').value = s.asr_language || 'auto';
+        $('cookieStateHint').textContent = d.has_cookies_file ? '状态：已保存本地 cookies.txt' : '状态：未导入 cookies.txt';
+      } catch (e) {
+        $('dlLog').textContent = '连接后端失败: ' + e.message;
+      }
+    }
+
+    async function doParse() {
+      const text = $('rawInput').value.trim();
+      if (!text) return alert('请先粘贴分享口令或视频链接');
+      $('btnParse').disabled = true;
+      $('btnParse').textContent = '解析中...';
+      $('dlLog').textContent = '正在调用 yt-dlp 解析作品元数据，请稍候...';
+      try {
+        await saveQuickSettings();
+        const r = await fetch('/api/collector/parse', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text }),
+        });
+        const d = await r.json();
+        if (!d.ok) {
+          $('dlLog').textContent = '解析失败：' + (d.error || '未知错误');
+          return;
+        }
+        parsedItems = (d.items || []).map((it) => ({ ...it, checked: it.parse_ok, status: it.parse_ok ? 'pending' : 'failed', file_path: '' }));
+        renderTable();
+        $('dlLog').textContent = `解析完成：识别 ${d.urls.length} 个链接，共展开 ${parsedItems.length} 条作品。请勾选后点击「开始批量下载」。`;
+      } catch (e) {
+        $('dlLog').textContent = '解析异常：' + e.message;
+      } finally {
+        $('btnParse').disabled = false;
+        $('btnParse').textContent = '🔍 一键解析作品清单';
+      }
+    }
+
+    function renderTable() {
+      const kw = ($('filterKw').value || '').trim().toLowerCase();
+      const body = $('itemsBody');
+      const filtered = parsedItems.filter((it) => !kw || (it.title || '').toLowerCase().includes(kw) || (it.author || '').toLowerCase().includes(kw));
+      $('tblHeader').textContent = `② 作品清单（共 ${parsedItems.length} 条，当前显示 ${filtered.length} 条）`;
+      const hasFailed = parsedItems.some((it) => it.status === 'failed');
+      $('btnRetryFailed').style.display = hasFailed ? 'inline-block' : 'none';
+
+      if (!filtered.length) {
+        body.innerHTML = '<tr><td colspan="9" class="hint" style="text-align:center;padding:24px;">暂无匹配作品。</td></tr>';
+        return;
+      }
+      body.innerHTML = filtered.map((it, idx) => {
+        const stMap = { pending: '待下载', downloading: '下载中...', done: '✅ 已完成', failed: '❌ 失败' };
+        const stTxt = (stMap[it.status] || it.status) + (it.error ? ` (${it.error.slice(0, 28)})` : '');
+        const asrBtn = it.file_path
+          ? `<button class="btn sm" onclick="sendToAsr('${it.file_path.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}')">🎙️ 提文案</button>`
+          : '<span class="hint">-</span>';
+        return `<tr>
+          <td><input type="checkbox" ${it.checked ? 'checked' : ''} onchange="toggleItem('${it.id}', this.checked)" /></td>
+          <td>${idx + 1}</td>
+          <td><span class="badge">${esc(it.platform)}</span></td>
+          <td title="${esc(it.url)}">${esc(it.title)}</td>
+          <td>${esc(it.author)}</td>
+          <td>${fmtDur(it.duration)}</td>
+          <td>${esc(it.resolution || '-')}</td>
+          <td class="st-${it.status}" title="${esc(it.error || '')}">${esc(stTxt)}</td>
+          <td>${asrBtn}</td>
+        </tr>`;
+      }).join('');
+    }
+
+    function esc(s) {
+      return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function toggleItem(id, checked) {
+      const it = parsedItems.find((x) => x.id === id);
+      if (it) it.checked = checked;
+    }
+
+    function selectAll(flag) {
+      for (const it of parsedItems) it.checked = flag;
+      $('chkAll').checked = flag;
+      renderTable();
+    }
+
+    async function saveQuickSettings() {
+      const payload = {
+        quality: $('selQuality').value,
+        parallel: Number($('selParallel').value),
+        name_rule: $('selNameRule').value,
+        dir_by_author: $('chkAuthorDir').checked,
+        browser_cookies: $('selBrowserCookie').value,
+      };
+      const r = await fetch('/api/collector/settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      return r.json();
+    }
+
+    async function startDownload(onlyList) {
+      const selected = onlyList || parsedItems.filter((x) => x.checked && x.url);
+      if (!selected.length) return alert('请至少勾选一条作品！');
+      await saveQuickSettings();
+      $('btnDownload').disabled = true;
+      const r = await fetch('/api/collector/download', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ items: selected }),
+      });
+      const d = await r.json();
+      if (!d.ok) {
+        $('btnDownload').disabled = false;
+        return alert(d.error || '启动下载失败');
+      }
+      currentDlJobId = d.job_id;
+      if (dlPollTimer) clearInterval(dlPollTimer);
+      dlPollTimer = setInterval(pollDownloadJob, 1000);
+      pollDownloadJob();
+    }
+
+    function retryFailed() {
+      const failed = parsedItems.filter((x) => x.status === 'failed' && x.url);
+      if (failed.length) startDownload(failed);
+    }
+
+    async function pollDownloadJob() {
+      if (!currentDlJobId) return;
+      try {
+        const r = await fetch('/api/collector/job/' + currentDlJobId);
+        const d = await r.json();
+        if (!d.ok) return;
+        const job = d.job;
+        for (const ji of job.items) {
+          const local = parsedItems.find((x) => x.id === ji.id);
+          if (local) {
+            local.status = ji.status;
+            local.file_path = ji.file_path || local.file_path;
+            local.error = ji.error || '';
+          }
+        }
+        renderTable();
+        $('dlLog').textContent = (job.logs || []).join('\n');
+        $('dlLog').scrollTop = $('dlLog').scrollHeight;
+        if (job.status !== 'running') {
+          clearInterval(dlPollTimer);
+          dlPollTimer = null;
+          $('btnDownload').disabled = false;
+        }
+      } catch {}
+    }
+
+    async function pickSaveDir() {
+      const r = await fetch('/api/collector/pick', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ kind: 'dir' }),
+      });
+      const d = await r.json();
+      if (d.ok && d.path) {
+        await fetch('/api/collector/settings', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ save_dir: d.path }),
+        });
+        $('saveDirHint').textContent = '保存目录：' + d.path;
+      }
+    }
+
+    function openCookieModal() { $('cookieModal').classList.add('open'); }
+    function closeCookieModal() { $('cookieModal').classList.remove('open'); }
+
+    async function saveCookieConfig() {
+      await saveQuickSettings();
+      const txt = $('cookieText').value.trim();
+      const r = await fetch('/api/collector/cookies', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ cookies_text: txt }),
+      });
+      const d = await r.json();
+      $('cookieStateHint').textContent = d.has_cookies_file ? '状态：已保存本地 cookies.txt' : '状态：未导入 cookies.txt';
+      closeCookieModal();
+    }
+
+    // ==================== ASR ====================
+    function sendToAsr(path) {
+      $('asrFilePath').value = path;
+      switchView('asr');
+    }
+
+    async function pickAsrFile() {
+      const r = await fetch('/api/collector/pick', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ kind: 'file' }),
+      });
+      const d = await r.json();
+      if (d.ok && d.path) $('asrFilePath').value = d.path;
+    }
+
+    async function pickModelDir() {
+      const r = await fetch('/api/collector/pick', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ kind: 'dir' }),
+      });
+      const d = await r.json();
+      if (d.ok && d.path) {
+        $('asrModelDir').value = d.path;
+        await saveAsrModelDir();
+      }
+    }
+
+    async function saveAsrModelDir() {
+      await fetch('/api/collector/settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ asr_model_dir: $('asrModelDir').value.trim(), asr_language: $('selAsrLang').value }),
+      });
+      loadHealth();
+    }
+
+    async function loadRecentFiles() {
+      try {
+        const r = await fetch('/api/collector/recent-files');
+        const d = await r.json();
+        const box = $('recentFilesBox');
+        if (!d.files || !d.files.length) {
+          box.innerHTML = '<p class="hint">暂无已下载音视频，点击上方「浏览文件」可直接选择任意本地视频。</p>';
+          return;
+        }
+        box.innerHTML = d.files.map((f) => `
+          <div class="recent-item">
+            <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${esc(f.path)}">${esc(f.name)} (${f.size_mb} MB)</span>
+            <button class="btn sm" onclick="sendToAsr('${f.path.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}')">选中</button>
+          </div>
+        `).join('');
+      } catch {}
+    }
+
+    async function startAsr() {
+      const path = $('asrFilePath').value.trim();
+      if (!path) return alert('请先选择视频或音频文件！');
+      $('btnRunAsr').disabled = true;
+      $('asrProg').style.width = '5%';
+      $('asrStage').textContent = '正在启动本地离线识别...';
+      const r = await fetch('/api/collector/asr/start', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          path,
+          asr_model_dir: $('asrModelDir').value.trim(),
+          asr_language: $('selAsrLang').value,
+        }),
+      });
+      const d = await r.json();
+      if (!d.ok) {
+        $('btnRunAsr').disabled = false;
+        return alert(d.error || '启动失败');
+      }
+      const jid = d.job_id;
+      if (asrPollTimer) clearInterval(asrPollTimer);
+      asrPollTimer = setInterval(async () => {
+        const jr = await fetch('/api/collector/asr/job/' + jid);
+        const jd = await jr.json();
+        if (!jd.ok) return;
+        const job = jd.job;
+        $('asrProg').style.width = (job.pct || 0) + '%';
+        $('asrStage').textContent = job.stage + (job.duration ? ` · 音频时长 ${job.duration}s` : '');
+        if (job.status === 'done') {
+          clearInterval(asrPollTimer);
+          $('btnRunAsr').disabled = false;
+          $('asrTextOut').value = job.text || '';
+          $('asrSrtOut').value = job.srt || '';
+          $('asrStage').textContent = `✅ ${job.stage} · 已自动保存 TXT 与 SRT 到原视频同目录`;
+        } else if (job.status === 'error') {
+          clearInterval(asrPollTimer);
+          $('btnRunAsr').disabled = false;
+          $('asrStage').textContent = '❌ ' + (job.error || '识别失败');
+        }
+      }, 700);
+    }
+
+    function copyText(id) {
+      const el = $(id);
+      if (!el.value) return;
+      navigator.clipboard.writeText(el.value).then(() => alert('已复制到剪贴板！'));
+    }
+
+    // Support ?view=asr direct launch from Electron top tab
+    const initView = new URLSearchParams(location.search).get('view');
+    if (initView === 'asr') switchView('asr');
+    loadHealth();
+  </script>
+</body>
+</html>

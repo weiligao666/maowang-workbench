@@ -123,6 +123,17 @@ const downloadsDir = path.join(workspaceRoot, 'downloads');
 const studioDataDir = path.join(workspaceRoot, 'studio-data');
 
 const services = {
+  collector: {
+    id: 'collector',
+    name: '多平台解析与离线文案',
+    preferredPort: Number(process.env.COLLECTOR_PORT || 8860),
+    port: 0,
+    healthPath: '/api/collector/health',
+    status: 'stopped',
+    error: '',
+    proc: null,
+    logs: [],
+  },
   studio: {
     id: 'studio',
     name: 'AI 创作画布',
@@ -164,29 +175,22 @@ function broadcastState() {
 }
 
 function getPublicState() {
+  const pubServices = {};
+  for (const [key, s] of Object.entries(services)) {
+    pubServices[key] = {
+      id: s.id,
+      name: s.name,
+      port: s.port,
+      url: s.port ? `http://127.0.0.1:${s.port}/` : '',
+      status: s.status,
+      error: s.error,
+      logs: s.logs.slice(-120),
+    };
+  }
   return {
     downloadsDir,
     studioDataDir,
-    services: {
-      studio: {
-        id: services.studio.id,
-        name: services.studio.name,
-        port: services.studio.port,
-        url: services.studio.port ? `http://127.0.0.1:${services.studio.port}/` : '',
-        status: services.studio.status,
-        error: services.studio.error,
-        logs: services.studio.logs.slice(-120),
-      },
-      media: {
-        id: services.media.id,
-        name: services.media.name,
-        port: services.media.port,
-        url: services.media.port ? `http://127.0.0.1:${services.media.port}/` : '',
-        status: services.media.status,
-        error: services.media.error,
-        logs: services.media.logs.slice(-120),
-      },
-    },
+    services: pubServices,
   };
 }
 
@@ -197,6 +201,7 @@ function buildBackendEnv(extraEnv) {
     PYTHONUTF8: '1',
     STUDIO_DATA_DIR: studioDataDir,
     STUDIO_MEDIA_DIR: downloadsDir,
+    COLLECTOR_OUTDIR: downloadsDir,
     BILIFETCH_OUTDIR: downloadsDir,
     BILIFETCH_KD_DIR: downloadsDir,
     SOURCING_WORKFLOW_ROOT: path.join(appRoot, 'media-engine'),
@@ -230,14 +235,21 @@ async function startService(id) {
   broadcastState();
 
   const pyBin = resolvePythonExecutable(appRoot);
-  const scriptPath =
-    id === 'studio'
-      ? path.join(appRoot, 'studio-backend', 'studio_server.py')
-      : path.join(appRoot, 'media-engine', 'web', 'server.py');
-  const cwd =
-    id === 'studio'
-      ? path.join(appRoot, 'studio-backend')
-      : path.join(appRoot, 'media-engine', 'web');
+  let scriptPath = '';
+  let cwd = appRoot;
+  let svcEnv = {};
+  if (id === 'collector') {
+    scriptPath = path.join(appRoot, 'collector-engine', 'collector_server.py');
+    cwd = path.join(appRoot, 'collector-engine');
+    svcEnv = { COLLECTOR_PORT: String(svc.port) };
+  } else if (id === 'studio') {
+    scriptPath = path.join(appRoot, 'studio-backend', 'studio_server.py');
+    cwd = path.join(appRoot, 'studio-backend');
+    svcEnv = { STUDIO_PORT: String(svc.port) };
+  } else {
+    scriptPath = path.join(appRoot, 'media-engine', 'web', 'server.py');
+    cwd = path.join(appRoot, 'media-engine', 'web');
+  }
 
   if (!fs.existsSync(scriptPath)) {
     svc.status = 'error';
@@ -251,7 +263,7 @@ async function startService(id) {
 
   const child = spawn(pyBin, [scriptPath, '--host', '127.0.0.1', '--port', String(svc.port)], {
     cwd,
-    env: buildBackendEnv(id === 'studio' ? { STUDIO_PORT: String(svc.port) } : {}),
+    env: buildBackendEnv(svcEnv),
     windowsHide: true,
     stdio: ['ignore', 'pipe', 'pipe'],
   });
@@ -349,6 +361,7 @@ ipcMain.handle('maowang:openExternal', async (_ev, url) => {
 
 app.whenReady().then(() => {
   createWindow();
+  startService('collector');
   startService('studio');
   startService('media');
 
