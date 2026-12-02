@@ -10,6 +10,7 @@ set "STUDIO_MEDIA_DIR=%~dp0downloads"
 set "COLLECTOR_OUTDIR=%~dp0downloads"
 set "BILIFETCH_OUTDIR=%~dp0downloads"
 set "SOURCING_WORKFLOW_ROOT=%~dp0media-engine"
+set "MAOWANG_PRIVATE_DIR=%~dp0private-data"
 
 if not exist "%STUDIO_DATA_DIR%" mkdir "%STUDIO_DATA_DIR%"
 if not exist "%STUDIO_MEDIA_DIR%" mkdir "%STUDIO_MEDIA_DIR%"

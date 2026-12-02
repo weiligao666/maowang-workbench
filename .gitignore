@@ -21,6 +21,15 @@ media-engine/web/cookie_v.txt
 collector-engine/models/
 models/
 
+# 外部平台插件（私有构建装配，绝不入库）
+/plugins/
+/private/
+private-data/
+user-data/
+package-lock.json
+*.pyd
+*.pyx
+
 # Runtime Data, Logs, Models & Media Downloads
 studio-data/
 studio-backend/studio_data/

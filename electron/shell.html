@@ -154,7 +154,7 @@
       <div class="brand">
         <div class="brand-icon">👑</div>
         <span class="brand-title">魔王工作台</span>
-        <span class="brand-tag">v2.1 100% 开源版</span>
+        <span class="brand-tag" id="brand-tag">v2.1 100% 开源版</span>
       </div>
 
       <nav class="tabs">
@@ -162,6 +162,10 @@
           <span class="dot starting" id="dot-collector"></span>
           <span>📥 多平台解析下载</span>
           <span class="port-pill" id="port-collector"></span>
+        </button>
+        <button class="tab-btn" id="tab-plugin" onclick="switchTab('plugin')" style="display:none">
+          <span class="dot starting" id="dot-plugin"></span>
+          <span>🧩 平台插件</span>
         </button>
         <button class="tab-btn" id="tab-live" onclick="switchTab('live')">
           <span class="dot starting" id="dot-live"></span>
@@ -198,6 +202,21 @@
             <h2 id="title-collector">正在启动多平台解析与下载引擎...</h2>
             <p id="desc-collector">正在本地拉起开源 yt-dlp 解析服务，请稍候 1~3 秒。</p>
             <div id="help-collector" style="display:none;">
+              <code>pip install -r requirements.txt</code><br />
+              <button class="primary-btn" onclick="restartSvc('collector')">重试启动</button>
+              <button class="primary-btn" style="background:#334155;" onclick="toggleLogs()">查看日志</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="pane" id="pane-plugin">
+        <iframe id="frame-plugin" src="about:blank"></iframe>
+        <div class="overlay" id="overlay-plugin">
+          <div class="status-card">
+            <h2 id="title-plugin">正在启动外部平台插件工作台...</h2>
+            <p id="desc-plugin">正在挂载本地插件注册表，请稍候。</p>
+            <div id="help-plugin" style="display:none;">
               <code>pip install -r requirements.txt</code><br />
               <button class="primary-btn" onclick="restartSvc('collector')">重试启动</button>
               <button class="primary-btn" style="background:#334155;" onclick="toggleLogs()">查看日志</button>
@@ -283,9 +302,29 @@
 
   <script>
     let activeTab = 'collector';
-    const ALL_TABS = ['collector', 'live', 'asr', 'media', 'studio'];
-    const loadedUrl = { collector: '', live: '', asr: '', studio: '', media: '' };
+    const ALL_TABS = ['collector', 'plugin', 'live', 'asr', 'media', 'studio'];
+    const loadedUrl = { collector: '', plugin: '', live: '', asr: '', studio: '', media: '' };
     const logLines = [];
+
+    function setPluginTabVisible(count) {
+      const btn = document.getElementById('tab-plugin');
+      if (!btn) return;
+      const show = Number(count || 0) > 0;
+      btn.style.display = show ? '' : 'none';
+      if (!show && activeTab === 'plugin') {
+        switchTab('collector');
+      }
+    }
+
+    window.addEventListener('message', (ev) => {
+      const msg = ev && ev.data;
+      if (!msg || typeof msg !== 'object') return;
+      if (msg.type === 'maowang:plugins') {
+        setPluginTabVisible(msg.count);
+      } else if (msg.type === 'maowang:switchTab' && ALL_TABS.includes(msg.tab)) {
+        switchTab(msg.tab);
+      }
+    });
 
     function switchTab(id) {
       activeTab = id;
@@ -311,6 +350,7 @@
     async function restartSvc(id) {
       loadedUrl[id] = '';
       if (id === 'collector') {
+        loadedUrl.plugin = '';
         loadedUrl.asr = '';
         loadedUrl.live = '';
       }
@@ -362,10 +402,19 @@
 
     function applyState(state) {
       if (!state || !state.services) return;
+      const tagEl = document.getElementById('brand-tag');
+      if (tagEl) {
+        tagEl.textContent = state.privateVersion ? `v${state.privateVersion} 便携扩展版` : 'v2.1 100% 开源版';
+      }
       if (state.services.collector) {
-        syncPane('collector', state.services.collector, '?view=download');
-        syncPane('live', state.services.collector, '?view=live');
-        syncPane('asr', state.services.collector, '?view=asr');
+        const c = state.services.collector;
+        setPluginTabVisible(c.pluginCount);
+        syncPane('collector', c, '?view=download');
+        if (Number(c.pluginCount || 0) > 0) {
+          syncPane('plugin', c, '?view=plugin');
+        }
+        syncPane('live', c, '?view=live');
+        syncPane('asr', c, '?view=asr');
       }
       if (state.services.studio) syncPane('studio', state.services.studio, '');
       if (state.services.media) syncPane('media', state.services.media, '');

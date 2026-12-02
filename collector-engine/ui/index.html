@@ -163,6 +163,7 @@
           <button class="sub-tab active" id="stab-download" onclick="switchView('download')">📥 链接解析与批量下载</button>
           <button class="sub-tab" id="stab-asr" onclick="switchView('asr')">🎙️ 本地离线文案提取</button>
           <button class="sub-tab" id="stab-live" onclick="switchView('live')">📡 直播监控与无损录制</button>
+          <button class="sub-tab" id="stab-plugin" onclick="switchView('plugin')" style="display:none">🧩 平台插件</button>
         </div>
       </div>
       <div class="pills">
@@ -318,6 +319,44 @@
           </div>
         </div>
       </div>
+
+      <!-- 全集批量提文案 + 台词跨集检索与高光切片 -->
+      <div class="card">
+        <div class="card-title">
+          <span>📚 短剧 / 系列视频「全集批量离线提文案 + 台词关键词搜片段切片」</span>
+          <div class="row">
+            <label class="hint"><input type="checkbox" id="chkBatchSkipSrt" checked /> 跳过已有 .srt 分集（断点秒续）</label>
+            <button class="btn sm" onclick="openLocalPath($('asrBatchDir').value, false)">📂 打开目录</button>
+          </div>
+        </div>
+        <div class="row">
+          <input type="text" id="asrBatchDir" placeholder="选择包含多集视频的本地文件夹（留空默认使用下载根目录）..." style="flex:1;min-width:260px;" />
+          <button class="btn" onclick="pickBatchAsrDir()">📁 选择剧集目录</button>
+          <button class="btn green" id="btnBatchAsr" onclick="startBatchAsr()">🚀 批量提取全集文案 & 汇总剧本</button>
+          <button class="btn danger sm" id="btnCancelBatchAsr" onclick="cancelBatchAsr()" style="display:none;">⏹ 停止</button>
+        </div>
+        <div class="prog-track"><div class="prog-fill" id="asrBatchProg"></div></div>
+        <div class="hint" id="asrBatchStage">支持几十集短剧/课程一键跑出每集 .srt/.txt 及《全集剧本汇总.txt》（自动复用内存中已加载的 SenseVoice 模型）。</div>
+
+        <div class="row mt-10" style="padding-top:10px;border-top:1px solid rgba(37,54,87,.65);">
+          <input type="text" id="asrSearchKw" placeholder="输入台词关键词跨集检索（支持空格多词组合，如：总裁 协议）..." style="flex:1;min-width:240px;" onkeydown="if(event.key==='Enter')searchAsrSubtitles()" />
+          <button class="btn primary" onclick="searchAsrSubtitles()">🔍 跨集搜台词定位名场面</button>
+          <span class="hint" id="asrSearchStat"></span>
+        </div>
+        <div id="asrSearchBox" style="max-height:260px;overflow-y:auto;margin-top:8px;display:none;">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:170px;">集数 / 文件</th>
+                <th style="width:120px;">时间段</th>
+                <th>匹配台词</th>
+                <th style="width:190px;">操作</th>
+              </tr>
+            </thead>
+            <tbody id="asrSearchBody"></tbody>
+          </table>
+        </div>
+      </div>
     </section>
 
     <!-- ==================== VIEW 3: LIVE MONITOR & RECORDER ==================== -->
@@ -398,6 +437,95 @@
         <div class="log-box mt-10" id="liveLog">等待添加监控房间或触发探测...</div>
       </div>
     </section>
+
+    <!-- ==================== VIEW 4: PLUGIN（外部插件，默认隐藏） ==================== -->
+    <section class="view" id="view-plugin">
+      <div class="card">
+        <div class="card-title">
+          <span>🧩 外部平台插件 · 粘贴分享口令或剧集链接即可解析</span>
+          <div class="row">
+            <label class="hint">下载并发：</label>
+            <select id="selPluginParallel">
+              <option value="1">1 路</option>
+              <option value="2">2 路</option>
+              <option value="3" selected>3 路 (推荐)</option>
+              <option value="5">5 路</option>
+            </select>
+            <button class="btn sm" onclick="loadPlugins(true)">🔄 热重载插件</button>
+          </div>
+        </div>
+        <div class="row">
+          <label class="hint">平台：</label>
+          <select id="selPlugin" onchange="onPluginChange()"></select>
+          <span class="hint" id="pluginCaps"></span>
+        </div>
+        <textarea id="pluginInput" rows="3" class="mt-10"
+          placeholder="粘贴该平台的分享口令 / 短链 / 作品页链接，系统会交给对应插件解析..."></textarea>
+        <div class="row-between mt-10">
+          <span class="hint" id="pluginHint">插件目录为空时本页不会出现在界面上。</span>
+          <div class="row">
+            <button class="btn sm" onclick="$('pluginInput').value=''">清空</button>
+            <button class="btn primary" id="btnPluginResolve" onclick="pluginResolve()">🔍 开始解析</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card mt-10" id="pluginResultCard" style="display:none">
+        <div class="card-title">
+          <span id="pluginTitle">解析结果</span>
+          <div class="row">
+            <input type="text" id="pluginRangeInput" placeholder="选集区间 如 1-20 或 1,3,5-10" style="width:195px;padding:5px 9px;" onkeydown="if(event.key==='Enter')pluginSelectRange()" />
+            <button class="btn sm" onclick="pluginSelectRange()">按区间勾选</button>
+            <button class="btn sm" onclick="pluginToggleAll(true)">全选</button>
+            <button class="btn sm" onclick="pluginToggleAll(false)">全不选</button>
+            <button class="btn green sm" onclick="pluginDownloadSelected()">🚀 下载已勾选</button>
+            <button class="btn primary sm" onclick="pluginDownloadAll()">⬇️ 下载全集</button>
+            <button class="btn sm" onclick="pluginSendSeriesToBatchAsr()">📚 整剧批量提文案</button>
+          </div>
+        </div>
+        <div class="hint" id="pluginMeta"></div>
+        <div class="mt-10" style="max-height:320px;overflow-y:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:40px"><input type="checkbox" id="chkPluginAll" onchange="pluginToggleAll(this.checked)" checked /></th>
+                <th style="width:70px">集数</th>
+                <th>标题</th>
+                <th style="width:90px">时长</th>
+                <th style="width:150px">操作</th>
+              </tr>
+            </thead>
+            <tbody id="pluginEpisodes"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card mt-10">
+        <div class="card-title">
+          <span id="pluginQueueTitle">📋 下载队列与任务管理</span>
+          <div class="row">
+            <button class="btn amber sm" id="btnPluginRetryFailed" onclick="pluginRetryAllFailed()" style="display:none">🔁 重试全部失败</button>
+            <button class="btn danger sm" id="btnPluginCancelAll" onclick="pluginCancelAllJobs()" style="display:none">⏹ 全部取消</button>
+            <button class="btn sm" onclick="pluginClearFinishedJobs()">🧹 清理记录</button>
+          </div>
+        </div>
+        <div id="pluginJobsWrap" style="max-height:260px;overflow-y:auto;">
+          <div class="hint" id="pluginJobsEmpty">暂无插件下载任务</div>
+          <table id="pluginJobsTable" style="display:none">
+            <thead>
+              <tr>
+                <th style="width:70px">集数</th>
+                <th>剧名 / 分集</th>
+                <th style="width:110px">体积 / 时长</th>
+                <th style="width:220px">状态</th>
+                <th style="width:210px">操作</th>
+              </tr>
+            </thead>
+            <tbody id="pluginJobsBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
   </div>
 
   <!-- Cookie Config Modal -->
@@ -435,7 +563,7 @@
     let liveState = { monitor_enabled: false, rooms: [], logs: [] };
 
     function switchView(v) {
-      for (const k of ['download', 'asr', 'live']) {
+      for (const k of ['download', 'asr', 'live', 'plugin']) {
         $('view-' + k).classList.toggle('active', k === v);
         $('stab-' + k).classList.toggle('active', k === v);
       }
@@ -446,6 +574,13 @@
       } else if (livePollTimer) {
         clearInterval(livePollTimer);
         livePollTimer = null;
+      }
+      if (v === 'plugin') {
+        refreshPluginJobs();
+        if (!pluginJobTimer) pluginJobTimer = setInterval(refreshPluginJobs, 2000);
+      } else if (pluginJobTimer) {
+        clearInterval(pluginJobTimer);
+        pluginJobTimer = null;
       }
     }
 
@@ -765,6 +900,168 @@
       navigator.clipboard.writeText(el.value).then(() => alert('已复制到剪贴板！'));
     }
 
+    async function openLocalPath(p, selectFile) {
+      try {
+        const r = await fetch('/api/collector/open-path', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ path: p || '', select: Boolean(selectFile) }),
+        });
+        const d = await r.json();
+        if (!d.ok) alert(d.error || '无法打开目录');
+      } catch (e) {
+        alert('打开目录异常：' + e.message);
+      }
+    }
+
+    // ==================== 全集批量提文案 + 跨集搜台词切片 ====================
+    let batchAsrTimer = null;
+    let currentBatchId = '';
+    let asrSearchHits = [];
+
+    async function pickBatchAsrDir() {
+      const r = await fetch('/api/collector/pick', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ kind: 'dir' }),
+      });
+      const d = await r.json();
+      if (d.ok && d.path) $('asrBatchDir').value = d.path;
+    }
+
+    async function startBatchAsr() {
+      const folder = $('asrBatchDir').value.trim();
+      $('btnBatchAsr').disabled = true;
+      $('btnCancelBatchAsr').style.display = 'inline-block';
+      $('asrBatchProg').style.width = '2%';
+      $('asrBatchStage').textContent = '正在扫描剧集目录并启动批量离线识别...';
+      try {
+        const r = await fetch('/api/collector/asr/batch-start', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            folder,
+            asr_model_dir: $('asrModelDir').value.trim(),
+            asr_language: $('selAsrLang').value,
+            skip_existing_srt: $('chkBatchSkipSrt').checked,
+          }),
+        });
+        const d = await r.json();
+        if (!d.ok) {
+          $('btnBatchAsr').disabled = false;
+          $('btnCancelBatchAsr').style.display = 'none';
+          return alert(d.error || '启动批量识别失败');
+        }
+        currentBatchId = d.batch_id;
+        if (d.folder && !$('asrBatchDir').value.trim()) $('asrBatchDir').value = d.folder;
+        if (batchAsrTimer) clearInterval(batchAsrTimer);
+        batchAsrTimer = setInterval(pollBatchAsr, 900);
+      } catch (e) {
+        $('btnBatchAsr').disabled = false;
+        $('btnCancelBatchAsr').style.display = 'none';
+        alert('批量识别异常：' + e.message);
+      }
+    }
+
+    async function pollBatchAsr() {
+      if (!currentBatchId) return;
+      try {
+        const r = await fetch('/api/collector/asr/batch-job/' + currentBatchId);
+        const d = await r.json();
+        if (!d.ok) return;
+        const job = d.job;
+        $('asrBatchProg').style.width = (job.pct || 0) + '%';
+        $('asrBatchStage').textContent = job.stage || '';
+        if (job.status !== 'running') {
+          clearInterval(batchAsrTimer);
+          batchAsrTimer = null;
+          $('btnBatchAsr').disabled = false;
+          $('btnCancelBatchAsr').style.display = 'none';
+          if (job.status === 'done' && job.summary_preview) {
+            $('asrTextOut').value = job.summary_preview;
+          } else if (job.status === 'error') {
+            $('asrBatchStage').textContent = '❌ ' + (job.error || '批量失败');
+          }
+        }
+      } catch {}
+    }
+
+    async function cancelBatchAsr() {
+      if (!currentBatchId) return;
+      await fetch(`/api/collector/asr/batch-job/${currentBatchId}/cancel`, { method: 'POST' });
+    }
+
+    async function searchAsrSubtitles() {
+      const kw = $('asrSearchKw').value.trim();
+      if (!kw) return alert('请先输入要搜索的台词关键词');
+      $('asrSearchStat').textContent = '检索中...';
+      try {
+        const r = await fetch('/api/collector/asr/search', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            folder: $('asrBatchDir').value.trim(),
+            query: kw,
+          }),
+        });
+        const d = await r.json();
+        if (!d.ok) {
+          $('asrSearchStat').textContent = '❌ ' + (d.error || '检索失败');
+          return;
+        }
+        asrSearchHits = d.hits || [];
+        $('asrSearchStat').textContent = `扫描 ${d.srt_count} 个字幕文件，命中 ${d.count} 处台词`;
+        $('asrSearchBox').style.display = '';
+        const tb = $('asrSearchBody');
+        if (!asrSearchHits.length) {
+          tb.innerHTML = '<tr><td colspan="4" class="hint" style="text-align:center;padding:18px;">未搜到匹配台词（若该剧尚未生成 .srt 字幕，请先点上方「批量提取全集文案」）。</td></tr>';
+          return;
+        }
+        tb.innerHTML = asrSearchHits.map((h, i) => `
+          <tr>
+            <td title="${_esc(h.rel_srt)}"><b>${_esc(h.episode)}</b></td>
+            <td><span class="badge">${_esc(h.time_label)}</span></td>
+            <td>${_esc(h.text)}</td>
+            <td>
+              <div class="row" style="gap:6px;">
+                ${h.media_path ? `<button class="btn sm green" id="btnClip_${i}" onclick="cutAsrClip(${i})">✂️ 切高光片段</button>` : '<span class="hint">无原视频</span>'}
+                <button class="btn sm" onclick="openLocalPath(asrSearchHits[${i}].media_path || asrSearchHits[${i}].srt_path, true)">📂 定位</button>
+              </div>
+            </td>
+          </tr>
+        `).join('');
+      } catch (e) {
+        $('asrSearchStat').textContent = '检索异常：' + e.message;
+      }
+    }
+
+    async function cutAsrClip(idx) {
+      const h = asrSearchHits[idx];
+      if (!h || !h.media_path) return;
+      const btn = $('btnClip_' + idx);
+      if (btn) { btn.disabled = true; btn.textContent = '切片中...'; }
+      try {
+        const r = await fetch('/api/collector/asr/clip', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            path: h.media_path,
+            start: h.start,
+            end: h.end,
+            keyword: $('asrSearchKw').value.trim(),
+          }),
+        });
+        const d = await r.json();
+        if (!d.ok) throw new Error(d.error || '切片失败');
+        if (btn) { btn.textContent = '✅ 已导出'; btn.disabled = false; }
+        $('asrSearchStat').textContent = `✅ 高光切片已导出：${d.clip_name} (${d.size_mb} MB)`;
+        openLocalPath(d.clip_path, true);
+      } catch (e) {
+        if (btn) { btn.textContent = '✂️ 切高光片段'; btn.disabled = false; }
+        alert('切片失败：' + e.message);
+      }
+    }
+
     // ==================== LIVE MONITOR & RECORDER ====================
     async function refreshLiveState(showErr) {
       try {
@@ -912,10 +1209,337 @@
       if (d.state) renderLiveState(d.state);
     }
 
+    // ==================== 外部插件（平台无关） ====================
+    let pluginJobTimer = null;
+    let pluginList = [];
+    let pluginCurrent = null;
+    let pluginJobsCache = [];
+    let pluginLastOutDir = '';
+
+    function _esc(s) {
+      return String(s == null ? '' : s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+
+    function notifyParentPlugins(cnt) {
+      try {
+        if (window.parent && window.parent !== window) {
+          window.parent.postMessage({ type: 'maowang:plugins', count: Number(cnt || 0) }, '*');
+        }
+      } catch {}
+    }
+
+    async function loadPlugins(forceReload) {
+      try {
+        const url = forceReload ? '/api/plugin/reload' : '/api/plugin/list';
+        const r = await fetch(url, forceReload ? { method: 'POST' } : undefined);
+        const d = await r.json();
+        pluginList = d.plugins || [];
+        notifyParentPlugins(pluginList.length);
+        const tab = $('stab-plugin');
+        if (!pluginList.length) {
+          tab.style.display = 'none';
+          $('pluginHint').textContent = d.errors && d.errors.length
+            ? `插件加载失败 ${d.errors.length} 个：` + d.errors.map(e => e.error).join('; ')
+            : `未发现外部插件（扫描目录：${(d.search_dirs || []).slice(0, 2).join(' | ')}）`;
+          return;
+        }
+        tab.style.display = '';
+        const sel = $('selPlugin');
+        const prev = sel.value;
+        sel.innerHTML = pluginList.map(p => `<option value="${_esc(p.id)}">${_esc(p.name)} v${_esc(p.version)}</option>`).join('');
+        if (prev && pluginList.some(p => p.id === prev)) sel.value = prev;
+        onPluginChange();
+        if (forceReload) {
+          $('pluginHint').textContent = `✅ 已从磁盘热重载 ${pluginList.length} 个插件`
+            + (d.errors && d.errors.length ? `（另有 ${d.errors.length} 个异常）` : '');
+        }
+      } catch (e) {
+        $('pluginHint').textContent = '插件列表读取失败：' + e;
+      }
+    }
+
+    function currentPlugin() {
+      const pid = $('selPlugin').value;
+      return pluginList.find(p => p.id === pid) || null;
+    }
+
+    function onPluginChange() {
+      const p = currentPlugin();
+      $('pluginCaps').textContent = p ? '能力：' + (p.capability_labels || []).join(' / ') : '';
+    }
+
+    async function pluginResolve() {
+      const p = currentPlugin();
+      if (!p) return;
+      const text = $('pluginInput').value.trim();
+      if (!text) { $('pluginHint').textContent = '请先粘贴分享口令或链接'; return; }
+      $('btnPluginResolve').disabled = true;
+      $('pluginHint').textContent = '解析中…';
+      try {
+        const r = await fetch('/api/plugin/resolve', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ provider: p.id, input: text })
+        });
+        const d = await r.json();
+        if (!r.ok || !d.ok) throw new Error(d.description || d.error || r.status);
+        let meta = d.data || {};
+        let episodes = Array.isArray(meta.episodes) ? meta.episodes : [];
+        let epErr = '';
+        if (!episodes.length && meta.drama_id && (p.capabilities || []).includes('episodes')) {
+          const r2 = await fetch('/api/plugin/episodes', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ provider: p.id, drama_id: meta.drama_id })
+          });
+          const d2 = await r2.json();
+          if (r2.ok && d2.ok) {
+            episodes = Array.isArray(d2.data) ? d2.data : [];
+          } else {
+            epErr = d2.description || d2.error || '';
+          }
+        }
+        episodes = episodes.map((e, i) => ({
+          ...e,
+          index: e.index != null ? Number(e.index) : (i + 1),
+          checked: true,
+        }));
+        pluginCurrent = { provider: p.id, providerName: p.name, ...meta, episodes };
+        renderPluginResult();
+        if (episodes.length) {
+          $('pluginHint').textContent = `解析成功：共 ${episodes.length} 集（已默认全选，支持按区间选集与受控并发下载）`;
+        } else {
+          $('pluginHint').textContent = epErr
+            ? `已解析剧集元数据，分集待就绪：${epErr}`
+            : '解析成功，但没有返回剧集清单';
+        }
+      } catch (e) {
+        $('pluginHint').textContent = '解析失败：' + e.message;
+      } finally {
+        $('btnPluginResolve').disabled = false;
+      }
+    }
+
+    function renderPluginResult() {
+      const cur = pluginCurrent;
+      if (!cur) return;
+      $('pluginResultCard').style.display = '';
+      const eps = cur.episodes || [];
+      const selCnt = eps.filter(e => e.checked).length;
+      $('pluginTitle').textContent = `${cur.title || cur.name || '解析结果'}（已选 ${selCnt}/${eps.length} 集）`;
+      const bits = [];
+      if (cur.author) bits.push('作者：' + cur.author);
+      if (cur.drama_id) bits.push('ID：' + cur.drama_id);
+      if (cur.desc) bits.push(String(cur.desc).slice(0, 120));
+      $('pluginMeta').textContent = bits.join(' · ') || '—';
+      const tb = $('pluginEpisodes');
+      if (!eps.length) { tb.innerHTML = '<tr><td colspan="5" class="hint">暂无分集数据</td></tr>'; return; }
+      tb.innerHTML = eps.map((e, i) => {
+        const idx = e.index != null ? e.index : (i + 1);
+        return `<tr>
+          <td><input type="checkbox" ${e.checked ? 'checked' : ''} onchange="pluginToggleEp(${i}, this.checked)" /></td>
+          <td>第 ${_esc(idx)} 集</td>
+          <td>${_esc(e.title || ('第' + idx + '集'))}</td>
+          <td>${e.duration ? fmtDur(e.duration) : '-'}</td>
+          <td><button class="btn sm" onclick="pluginDownload(${i})">⬇️ 单集下载</button></td>
+        </tr>`;
+      }).join('');
+    }
+
+    function pluginToggleEp(i, checked) {
+      if (!pluginCurrent || !pluginCurrent.episodes[i]) return;
+      pluginCurrent.episodes[i].checked = Boolean(checked);
+      const eps = pluginCurrent.episodes;
+      $('pluginTitle').textContent = `${pluginCurrent.title || '解析结果'}（已选 ${eps.filter(x => x.checked).length}/${eps.length} 集）`;
+    }
+
+    function pluginToggleAll(flag) {
+      if (!pluginCurrent || !pluginCurrent.episodes) return;
+      for (const e of pluginCurrent.episodes) e.checked = Boolean(flag);
+      $('chkPluginAll').checked = Boolean(flag);
+      renderPluginResult();
+    }
+
+    function pluginSelectRange() {
+      if (!pluginCurrent || !pluginCurrent.episodes) return;
+      const raw = ($('pluginRangeInput').value || '').trim();
+      if (!raw) return;
+      const wanted = new Set();
+      for (const part of raw.split(/[,，\s]+/)) {
+        if (!part) continue;
+        const m = part.match(/^(\d+)\s*-\s*(\d+)$/);
+        if (m) {
+          const a = Math.min(Number(m[1]), Number(m[2]));
+          const b = Math.max(Number(m[1]), Number(m[2]));
+          for (let k = a; k <= b; k++) wanted.add(k);
+        } else if (/^\d+$/.test(part)) {
+          wanted.add(Number(part));
+        }
+      }
+      for (let i = 0; i < pluginCurrent.episodes.length; i++) {
+        const ep = pluginCurrent.episodes[i];
+        const idx = Number(ep.index != null ? ep.index : (i + 1));
+        ep.checked = wanted.has(idx);
+      }
+      renderPluginResult();
+    }
+
+    async function pluginSubmitBatch(list) {
+      const cur = pluginCurrent;
+      if (!cur || !list.length) return alert('请至少勾选一集！');
+      const parallel = Number($('selPluginParallel').value || 3);
+      try {
+        const r = await fetch('/api/plugin/download-batch', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            provider: cur.provider,
+            drama_title: cur.title || cur.name || '',
+            parallel,
+            items: list.map((ep, k) => ({
+              vid: ep.vid || ep.id,
+              title: ep.title || ('第' + (ep.index || (k + 1)) + '集'),
+              index: ep.index,
+              url: ep.url,
+              headers: ep.headers,
+            })),
+          })
+        });
+        const d = await r.json();
+        if (!r.ok || !d.ok) throw new Error(d.description || d.error || r.status);
+        if (d.out_dir) pluginLastOutDir = d.out_dir;
+        $('pluginHint').textContent = `✅ 已加入下载队列：共 ${d.count} 集（最多 ${d.max_workers} 路并发）→ ${d.out_dir || ''}`;
+        refreshPluginJobs();
+      } catch (e) {
+        $('pluginHint').textContent = '提交下载失败：' + e.message;
+      }
+    }
+
+    async function pluginDownload(i) {
+      const cur = pluginCurrent;
+      if (!cur || !cur.episodes[i]) return;
+      await pluginSubmitBatch([cur.episodes[i]]);
+    }
+
+    async function pluginDownloadSelected() {
+      const cur = pluginCurrent;
+      if (!cur) return;
+      const sel = (cur.episodes || []).filter(e => e.checked);
+      await pluginSubmitBatch(sel);
+    }
+
+    async function pluginDownloadAll() {
+      const cur = pluginCurrent;
+      if (!cur || !(cur.episodes || []).length) return;
+      await pluginSubmitBatch(cur.episodes);
+    }
+
+    function pluginSendSeriesToBatchAsr() {
+      if (pluginLastOutDir) {
+        $('asrBatchDir').value = pluginLastOutDir;
+      }
+      switchView('asr');
+    }
+
+    async function pluginCancelJob(jid) {
+      await fetch(`/api/plugin/job/${jid}/cancel`, { method: 'POST' });
+      refreshPluginJobs();
+    }
+
+    async function pluginRetryJob(jid) {
+      await fetch(`/api/plugin/job/${jid}/retry`, { method: 'POST' });
+      refreshPluginJobs();
+    }
+
+    async function pluginRetryAllFailed() {
+      const failed = pluginJobsCache.filter(j => j.status === 'error' || j.status === 'cancelled');
+      for (const j of failed) {
+        await fetch(`/api/plugin/job/${j.id}/retry`, { method: 'POST' });
+      }
+      refreshPluginJobs();
+    }
+
+    async function pluginCancelAllJobs() {
+      await fetch('/api/plugin/jobs/cancel-all', { method: 'POST' });
+      refreshPluginJobs();
+    }
+
+    async function pluginClearFinishedJobs() {
+      await fetch('/api/plugin/jobs/clear', { method: 'POST' });
+      refreshPluginJobs();
+    }
+
+    function pluginJobToAsr(idx) {
+      const j = pluginJobsCache[idx];
+      if (!j || !j.out_path) return;
+      sendToAsr(j.out_path);
+    }
+
+    function pluginJobOpen(idx) {
+      const j = pluginJobsCache[idx];
+      if (!j) return;
+      openLocalPath(j.out_path || j.out_dir, true);
+    }
+
+    async function refreshPluginJobs() {
+      try {
+        const d = await (await fetch('/api/plugin/jobs')).json();
+        const jobs = d.jobs || [];
+        pluginJobsCache = jobs;
+        const active = Number(d.active_count || 0);
+        const queued = Number(d.queued_count || 0);
+        const workers = Number(d.max_workers || 3);
+        $('pluginQueueTitle').textContent = `📋 下载队列与任务管理（运行中 ${active} · 排队 ${queued} · 并发上限 ${workers} 路）`;
+        $('btnPluginCancelAll').style.display = (active + queued > 0) ? 'inline-block' : 'none';
+        const hasFail = jobs.some(j => j.status === 'error');
+        $('btnPluginRetryFailed').style.display = hasFail ? 'inline-block' : 'none';
+
+        if (!jobs.length) {
+          $('pluginJobsEmpty').style.display = '';
+          $('pluginJobsTable').style.display = 'none';
+          return;
+        }
+        $('pluginJobsEmpty').style.display = 'none';
+        $('pluginJobsTable').style.display = '';
+        if (jobs[0] && jobs[0].out_dir) pluginLastOutDir = jobs[0].out_dir;
+
+        $('pluginJobsBody').innerHTML = jobs.map((j, i) => {
+          const mb = ((j.size || 0) / 1048576).toFixed(2);
+          const sec = Math.round(j.out_time || 0);
+          const epTxt = j.index ? `第 ${j.index} 集` : '-';
+          const nameTxt = (j.drama_title ? `${j.drama_title} · ` : '') + (j.title || j.vid || '');
+          let stHtml = '';
+          let actHtml = '';
+          if (j.status === 'done') {
+            stHtml = '<span class="st-done">✅ 已完成</span>';
+            actHtml = `<button class="btn sm" onclick="pluginJobToAsr(${i})">🎙️ 提文案</button>
+                       <button class="btn sm" onclick="pluginJobOpen(${i})">📂 定位</button>`;
+          } else if (j.status === 'running') {
+            stHtml = '<span class="st-downloading">⏳ 下载中</span>';
+            actHtml = `<button class="btn sm danger" onclick="pluginCancelJob('${_esc(j.id)}')">⏹ 取消</button>`;
+          } else if (j.status === 'queued') {
+            stHtml = '<span class="st-pending">🕒 排队等待</span>';
+            actHtml = `<button class="btn sm" onclick="pluginCancelJob('${_esc(j.id)}')">取消排队</button>`;
+          } else if (j.status === 'cancelled') {
+            stHtml = '<span class="st-warn">⏹ 已取消</span>';
+            actHtml = `<button class="btn sm" onclick="pluginRetryJob('${_esc(j.id)}')">🔁 重试</button>`;
+          } else {
+            stHtml = `<span class="st-failed" title="${_esc(j.error || '')}">❌ 失败${j.error ? ': ' + _esc(String(j.error).slice(0, 26)) : ''}</span>`;
+            actHtml = `<button class="btn sm amber" onclick="pluginRetryJob('${_esc(j.id)}')">🔁 重试</button>`;
+          }
+          return `<tr>
+            <td>${_esc(epTxt)}</td>
+            <td title="${_esc(j.out_path || '')}">${_esc(nameTxt)}</td>
+            <td>${mb} MB · ${sec}s</td>
+            <td>${stHtml}</td>
+            <td><div class="row" style="gap:6px;">${actHtml}</div></td>
+          </tr>`;
+        }).join('');
+      } catch (e) { /* 忽略轮询错误 */ }
+    }
+
     // Support ?view=asr or ?view=live direct launch from Electron top tab
     const initView = new URLSearchParams(location.search).get('view');
-    if (initView === 'asr' || initView === 'live') switchView(initView);
+    if (initView === 'asr' || initView === 'live' || initView === 'plugin') switchView(initView);
     loadHealth();
+    loadPlugins();
   </script>
 </body>
 </html>

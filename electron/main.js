@@ -119,8 +119,30 @@ function killProcessTree(proc) {
 let mainWindow = null;
 const appRoot = getAppRoot();
 const workspaceRoot = getWorkspaceRoot();
+const userDataDir = path.join(workspaceRoot, 'user-data');
 const downloadsDir = path.join(workspaceRoot, 'downloads');
 const studioDataDir = path.join(workspaceRoot, 'studio-data');
+
+// Portable isolation: keep Chromium/Electron state inside workspaceRoot (never write to C:\ AppData)
+try {
+  fs.mkdirSync(userDataDir, { recursive: true });
+  app.setPath('userData', userDataDir);
+  app.setPath('sessionData', path.join(userDataDir, 'session'));
+} catch {
+  // fallback to default if workspaceRoot is read-only
+}
+
+function readPrivateVersionTag() {
+  const vf = path.join(workspaceRoot, 'version-private.txt');
+  if (!fs.existsSync(vf)) return '';
+  try {
+    const raw = fs.readFileSync(vf, 'utf8');
+    const m = raw.match(/^private=(.+)$/m);
+    return m ? m[1].trim() : '';
+  } catch {
+    return '';
+  }
+}
 
 const services = {
   collector: {
@@ -131,6 +153,7 @@ const services = {
     healthPath: '/api/collector/health',
     status: 'stopped',
     error: '',
+    pluginCount: 0,
     proc: null,
     logs: [],
   },
@@ -184,17 +207,23 @@ function getPublicState() {
       url: s.port ? `http://127.0.0.1:${s.port}/` : '',
       status: s.status,
       error: s.error,
+      pluginCount: Number(s.pluginCount || 0),
       logs: s.logs.slice(-120),
     };
   }
   return {
     downloadsDir,
     studioDataDir,
+    userDataDir,
+    privateVersion: readPrivateVersionTag(),
     services: pubServices,
   };
 }
 
 function buildBackendEnv(extraEnv) {
+  const pluginCand = fs.existsSync(path.join(appRoot, 'plugins'))
+    ? path.join(appRoot, 'plugins')
+    : path.join(workspaceRoot, 'plugins');
   const env = {
     ...process.env,
     PYTHONIOENCODING: 'utf-8',
@@ -205,6 +234,8 @@ function buildBackendEnv(extraEnv) {
     BILIFETCH_OUTDIR: downloadsDir,
     BILIFETCH_KD_DIR: downloadsDir,
     SOURCING_WORKFLOW_ROOT: path.join(appRoot, 'media-engine'),
+    MAOWANG_PRIVATE_DIR: process.env.MAOWANG_PRIVATE_DIR || path.join(workspaceRoot, 'private-data'),
+    ...(fs.existsSync(pluginCand) && !process.env.MAOWANG_PLUGIN_DIR ? { MAOWANG_PLUGIN_DIR: pluginCand } : {}),
     ...extraEnv,
   };
   const aiSite = path.join(appRoot, 'media-engine', 'ai_site');
@@ -308,6 +339,14 @@ async function startService(id) {
   while (Date.now() < deadline && svc.proc === child) {
     const r = await probeHttpJson(svc.port, svc.healthPath);
     if (r.ok) {
+      if (id === 'collector' && r.body) {
+        try {
+          const parsed = JSON.parse(r.body);
+          svc.pluginCount = Number(parsed.plugin_count || 0);
+        } catch {
+          svc.pluginCount = 0;
+        }
+      }
       svc.status = 'ready';
       svc.error = '';
       pushLog(svc, `服务已就绪: http://127.0.0.1:${svc.port}/`);
