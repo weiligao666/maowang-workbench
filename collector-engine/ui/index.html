@@ -1535,6 +1535,38 @@
       } catch (e) { /* 忽略轮询错误 */ }
     }
 
+    // Listen to parent Electron shell messages (e.g., from built-in browser)
+    window.addEventListener('message', (ev) => {
+      const msg = ev && ev.data;
+      if (!msg || typeof msg !== 'object') return;
+      if (msg.type === 'maowang:cookiesUpdated') {
+        loadHealth();
+        return;
+      }
+      if (msg.type === 'maowang:fillUrl' && typeof msg.url === 'string' && msg.url.trim()) {
+        const u = msg.url.trim();
+        const target = msg.target || 'collector';
+        if (target === 'collector' || target === 'download') {
+          switchView('download');
+          $('rawInput').value = u;
+          $('rawInput').focus();
+          if (msg.autoAction) doParse();
+        } else if (target === 'live') {
+          switchView('live');
+          $('liveUrlInput').value = u;
+          if (msg.title && !$('liveRemarkInput').value.trim()) {
+            $('liveRemarkInput').value = String(msg.title).trim().slice(0, 32);
+          }
+          $('liveUrlInput').focus();
+        } else if (target === 'plugin') {
+          switchView('plugin');
+          $('pluginInput').value = u;
+          $('pluginInput').focus();
+          if (msg.autoAction && currentPlugin()) pluginResolve();
+        }
+      }
+    });
+
     // Support ?view=asr or ?view=live direct launch from Electron top tab
     const initView = new URLSearchParams(location.search).get('view');
     if (initView === 'asr' || initView === 'live' || initView === 'plugin') switchView(initView);

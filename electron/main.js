@@ -1,6 +1,6 @@
 'use strict';
 
-const { app, BrowserWindow, ipcMain, Menu, shell } = require('electron');
+const { app, BrowserWindow, ipcMain, Menu, session, shell } = require('electron');
 const { spawn } = require('node:child_process');
 const fs = require('node:fs');
 const http = require('node:http');
@@ -122,6 +122,18 @@ const workspaceRoot = getWorkspaceRoot();
 const userDataDir = path.join(workspaceRoot, 'user-data');
 const downloadsDir = path.join(workspaceRoot, 'downloads');
 const studioDataDir = path.join(workspaceRoot, 'studio-data');
+const privateDataDir = process.env.MAOWANG_PRIVATE_DIR || path.join(workspaceRoot, 'private-data');
+const BROWSER_PARTITION = 'persist:maowang-browser';
+const bookmarksFile = path.join(userDataDir, 'browser-bookmarks.json');
+
+const DEFAULT_BROWSER_BOOKMARKS = [
+  { name: '抖音', url: 'https://www.douyin.com/', icon: '🎵', builtin: true },
+  { name: '快手', url: 'https://www.kuaishou.com/', icon: '⚡', builtin: true },
+  { name: '小红书', url: 'https://www.xiaohongshu.com/', icon: '📕', builtin: true },
+  { name: 'B站', url: 'https://www.bilibili.com/', icon: '📺', builtin: true },
+  { name: '西瓜视频', url: 'https://www.ixigua.com/', icon: '🍉', builtin: true },
+  { name: 'YouTube', url: 'https://www.youtube.com/', icon: '▶️', builtin: true },
+];
 
 // Portable isolation: keep Chromium/Electron state inside workspaceRoot (never write to C:\ AppData)
 try {
@@ -132,12 +144,125 @@ try {
   // fallback to default if workspaceRoot is read-only
 }
 
+function getCleanBrowserUserAgent() {
+  const raw = app.userAgentFallback || '';
+  const cleaned = raw
+    .replace(/\s+Electron\/[^\s]+/gi, '')
+    .replace(/\s+maowang-workbench\/[^\s]+/gi, '')
+    .replace(/\s+[^\s]*魔王工作台[^\s]*\/[^\s]+/gi, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+  if (cleaned && /Chrome\//i.test(cleaned)) return cleaned;
+  return 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36';
+}
+
+function sanitizeBookmarkList(list, isBuiltin = false) {
+  if (!Array.isArray(list)) return [];
+  const out = [];
+  const seen = new Set();
+  for (const item of list) {
+    if (!item || typeof item !== 'object') continue;
+    const url = String(item.url || '').trim();
+    if (!/^https?:\/\//i.test(url) || seen.has(url)) continue;
+    seen.add(url);
+    out.push({
+      name: String(item.name || url).trim().slice(0, 32) || '书签',
+      url: url.slice(0, 512),
+      icon: String(item.icon || '🌐').slice(0, 4),
+      builtin: Boolean(isBuiltin),
+    });
+  }
+  return out;
+}
+
+function loadBrowserBookmarks() {
+  let defaults = DEFAULT_BROWSER_BOOKMARKS.slice();
+  const extraFile = path.join(privateDataDir, 'bookmarks.json');
+  if (fs.existsSync(extraFile)) {
+    try {
+      const extra = sanitizeBookmarkList(JSON.parse(fs.readFileSync(extraFile, 'utf8')), true);
+      const seen = new Set(defaults.map((x) => x.url));
+      for (const b of extra) {
+        if (!seen.has(b.url)) {
+          defaults.push(b);
+          seen.add(b.url);
+        }
+      }
+    } catch {
+      // ignore invalid optional bookmark seed
+    }
+  }
+  let custom = [];
+  if (fs.existsSync(bookmarksFile)) {
+    try {
+      custom = sanitizeBookmarkList(JSON.parse(fs.readFileSync(bookmarksFile, 'utf8')), false);
+    } catch {
+      custom = [];
+    }
+  }
+  return { defaults, custom };
+}
+
+function saveCustomBookmarks(customList) {
+  const clean = sanitizeBookmarkList(customList, false);
+  fs.mkdirSync(userDataDir, { recursive: true });
+  fs.writeFileSync(bookmarksFile, JSON.stringify(clean, null, 2), 'utf8');
+  return loadBrowserBookmarks();
+}
+
+function formatNetscapeCookies(cookies) {
+  const lines = [
+    '# Netscape HTTP Cookie File',
+    '# Exported by Maowang Workbench Embedded Browser',
+    '',
+  ];
+  for (const c of cookies || []) {
+    const domain = String(c.domain || '').replace(/[\r\n\t]/g, '');
+    const name = String(c.name || '').replace(/[\r\n\t]/g, '');
+    const value = String(c.value || '').replace(/[\r\n\t]/g, '');
+    if (!domain || !name) continue;
+    const includeSubdomains = domain.startsWith('.') ? 'TRUE' : 'FALSE';
+    const cookiePath = String(c.path || '/').replace(/[\r\n\t]/g, '') || '/';
+    const secure = c.secure ? 'TRUE' : 'FALSE';
+    const expiry = typeof c.expirationDate === 'number' && Number.isFinite(c.expirationDate)
+      ? Math.max(0, Math.floor(c.expirationDate))
+      : 0;
+    lines.push(`${domain}\t${includeSubdomains}\t${cookiePath}\t${secure}\t${expiry}\t${name}\t${value}`);
+  }
+  return lines.join('\n') + '\n';
+}
+
+function buildCookieHeader(cookies) {
+  const map = new Map();
+  for (const c of cookies || []) {
+    const name = String(c.name || '').trim();
+    const val = String(c.value || '');
+    if (!name || /[\r\n]/.test(name) || /[\r\n]/.test(val)) continue;
+    map.set(name, val);
+  }
+  return Array.from(map.entries())
+    .map(([k, v]) => `${k}=${v}`)
+    .join('; ');
+}
+
+function writeFileAtomic(targetPath, content) {
+  fs.mkdirSync(path.dirname(targetPath), { recursive: true });
+  const tmpPath = `${targetPath}.${process.pid}.${Date.now()}.tmp`;
+  fs.writeFileSync(tmpPath, content, 'utf8');
+  try {
+    fs.renameSync(tmpPath, targetPath);
+  } catch {
+    fs.copyFileSync(tmpPath, targetPath);
+    try { fs.unlinkSync(tmpPath); } catch {}
+  }
+}
+
 function readPrivateVersionTag() {
   const vf = path.join(workspaceRoot, 'version-private.txt');
   if (!fs.existsSync(vf)) return '';
   try {
-    const raw = fs.readFileSync(vf, 'utf8');
-    const m = raw.match(/^private=(.+)$/m);
+    const raw = fs.readFileSync(vf, 'utf8').replace(/^﻿/, '');
+    const m = raw.match(/private\s*=\s*(.+)/);
     return m ? m[1].trim() : '';
   } catch {
     return '';
@@ -216,6 +341,8 @@ function getPublicState() {
     studioDataDir,
     userDataDir,
     privateVersion: readPrivateVersionTag(),
+    browserPartition: BROWSER_PARTITION,
+    browserUserAgent: getCleanBrowserUserAgent(),
     services: pubServices,
   };
 }
@@ -378,10 +505,21 @@ function createWindow() {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: false,
+      webviewTag: true,
     },
   });
 
   mainWindow.loadFile(path.join(__dirname, 'shell.html'));
+
+  mainWindow.webContents.on('will-attach-webview', (_ev, webPreferences, params) => {
+    delete webPreferences.preload;
+    webPreferences.nodeIntegration = false;
+    webPreferences.contextIsolation = true;
+    webPreferences.sandbox = true;
+    if (params && params.partition && params.partition !== BROWSER_PARTITION) {
+      params.partition = BROWSER_PARTITION;
+    }
+  });
 
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
     if (url.startsWith('http://127.0.0.1') || url.startsWith('http://localhost')) {
@@ -408,8 +546,111 @@ ipcMain.handle('maowang:openExternal', async (_ev, url) => {
     await shell.openExternal(url);
   }
 });
+ipcMain.handle('maowang:browser:getBookmarks', () => loadBrowserBookmarks());
+ipcMain.handle('maowang:browser:saveBookmarks', (_ev, customList) => saveCustomBookmarks(customList));
+
+ipcMain.handle('maowang:browser:syncCookies', async (_ev, opts = {}) => {
+  const currentUrl = typeof opts.currentUrl === 'string' ? opts.currentUrl.trim() : '';
+  const syncPlugin = Boolean(opts.syncPlugin);
+  const browserSes = session.fromPartition(BROWSER_PARTITION);
+  const allCookies = await browserSes.cookies.get({});
+  const cookieFile = path.join(studioDataDir, 'collector_cookies.txt');
+  writeFileAtomic(cookieFile, formatNetscapeCookies(allCookies));
+
+  let host = '';
+  let hostCookies = [];
+  let cookieHeader = '';
+  if (/^https?:\/\//i.test(currentUrl)) {
+    try {
+      host = new URL(currentUrl).hostname;
+      hostCookies = await browserSes.cookies.get({ url: currentUrl });
+      cookieHeader = buildCookieHeader(hostCookies);
+    } catch {
+      host = '';
+    }
+  }
+
+  let biliSynced = false;
+  try {
+    const biliCookies = await browserSes.cookies.get({ url: 'https://www.bilibili.com/' });
+    if (biliCookies.some((c) => c.name === 'SESSDATA' && c.value)) {
+      const biliFile = path.join(appRoot, 'media-engine', 'web', 'cookie_v.txt');
+      if (fs.existsSync(path.dirname(biliFile))) {
+        writeFileAtomic(biliFile, buildCookieHeader(biliCookies) + '\n');
+        biliSynced = true;
+      }
+    }
+  } catch {
+    // non-fatal
+  }
+
+  let pluginConfigSynced = false;
+  let pluginConfigPath = '';
+  if (syncPlugin && cookieHeader) {
+    try {
+      fs.mkdirSync(privateDataDir, { recursive: true });
+      pluginConfigPath = path.join(privateDataDir, 'config.json');
+      let existing = {};
+      if (fs.existsSync(pluginConfigPath)) {
+        try {
+          existing = JSON.parse(fs.readFileSync(pluginConfigPath, 'utf8')) || {};
+        } catch {
+          existing = {};
+        }
+      }
+      existing.ua = getCleanBrowserUserAgent();
+      existing.cookie = cookieHeader;
+      writeFileAtomic(pluginConfigPath, JSON.stringify(existing, null, 2) + '\n');
+      pluginConfigSynced = true;
+    } catch {
+      pluginConfigSynced = false;
+    }
+  }
+
+  return {
+    ok: true,
+    totalCount: allCookies.length,
+    host,
+    hostCount: hostCookies.length,
+    cookieFile,
+    biliSynced,
+    pluginConfigSynced,
+    pluginConfigPath,
+  };
+});
+
+ipcMain.handle('maowang:browser:clearCookies', async (_ev, currentUrl) => {
+  const browserSes = session.fromPartition(BROWSER_PARTITION);
+  if (typeof currentUrl === 'string' && /^https?:\/\//i.test(currentUrl)) {
+    const origin = new URL(currentUrl).origin;
+    await browserSes.clearStorageData({ origin });
+    return { ok: true, scope: origin };
+  }
+  await browserSes.clearStorageData();
+  return { ok: true, scope: 'all' };
+});
+
+app.on('web-contents-created', (_ev, contents) => {
+  if (contents.getType() !== 'webview') return;
+  contents.setUserAgent(getCleanBrowserUserAgent());
+  contents.setWindowOpenHandler(({ url }) => {
+    if (typeof url === 'string' && /^https?:\/\//i.test(url)) {
+      setImmediate(() => {
+        if (!contents.isDestroyed()) {
+          contents.loadURL(url).catch(() => {});
+        }
+      });
+    }
+    return { action: 'deny' };
+  });
+});
 
 app.whenReady().then(() => {
+  try {
+    session.fromPartition(BROWSER_PARTITION).setUserAgent(getCleanBrowserUserAgent());
+  } catch {
+    // ignore
+  }
   createWindow();
   startService('collector');
   startService('studio');

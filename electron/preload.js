@@ -7,6 +7,10 @@ contextBridge.exposeInMainWorld('maowangDesktop', {
   restartService: (id) => ipcRenderer.invoke('maowang:restartService', id),
   openFolder: (kind) => ipcRenderer.invoke('maowang:openFolder', kind),
   openExternal: (url) => ipcRenderer.invoke('maowang:openExternal', url),
+  getBookmarks: () => ipcRenderer.invoke('maowang:browser:getBookmarks'),
+  saveBookmarks: (custom) => ipcRenderer.invoke('maowang:browser:saveBookmarks', custom),
+  syncBrowserCookies: (opts) => ipcRenderer.invoke('maowang:browser:syncCookies', opts),
+  clearBrowserCookies: (url) => ipcRenderer.invoke('maowang:browser:clearCookies', url),
   onState: (cb) => {
     const listener = (_ev, state) => cb(state);
     ipcRenderer.on('backend:state', listener);

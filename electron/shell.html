@@ -24,84 +24,233 @@
       background: var(--bg); color: var(--text);
       font-family: "Microsoft YaHei UI", "Segoe UI", system-ui, sans-serif;
     }
-    .app { display: flex; flex-direction: column; width: 100%; height: 100%; }
+    .app { display: flex; flex-direction: row; width: 100%; height: 100%; }
 
-    /* Top Bar */
-    .topbar {
-      height: 52px; flex-shrink: 0;
-      background: var(--bar);
-      border-bottom: 1px solid var(--border);
-      display: flex; align-items: center; justify-content: space-between;
-      padding: 0 16px; gap: 12px; user-select: none;
+    /* ===== Left Sidebar ===== */
+    .sidebar {
+      width: 196px; flex-shrink: 0; height: 100%;
+      background: var(--bar); border-right: 1px solid var(--border);
+      display: flex; flex-direction: column; user-select: none;
     }
-    .brand { display: flex; align-items: center; gap: 10px; }
+    .sidebar-brand {
+      display: flex; align-items: center; gap: 9px;
+      padding: 13px 14px 11px; border-bottom: 1px solid rgba(36, 52, 84, 0.7);
+    }
+    .sidebar-brand-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+    .sidebar-brand-text .brand-title { white-space: nowrap; }
+    .sidebar-brand-text .brand-tag { align-self: flex-start; }
+    .nav {
+      display: flex; flex-direction: column; gap: 3px;
+      padding: 9px 8px; overflow-y: auto; flex: 1 1 auto;
+    }
+    .nav::-webkit-scrollbar { width: 6px; }
+    .nav::-webkit-scrollbar-thumb { background: #243454; border-radius: 3px; }
+    .sidebar-foot {
+      margin-top: auto; padding: 9px 8px 11px;
+      border-top: 1px solid rgba(36, 52, 84, 0.7);
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .sidebar-foot .tool-btn { width: 100%; text-align: left; padding: 7px 10px; }
+    .nav .port-pill { display: none; }
+    .nav .tab-btn { font-size: 12.5px; }
+
+    .brand { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
     .brand-icon {
-      width: 30px; height: 30px; border-radius: 8px;
+      width: 28px; height: 28px; border-radius: 8px;
       background: linear-gradient(135deg, #8b5cf6, #3b82f6);
       display: flex; align-items: center; justify-content: center;
-      font-size: 16px; font-weight: 700; color: #fff;
+      font-size: 15px; font-weight: 700; color: #fff;
       box-shadow: 0 2px 10px rgba(139, 92, 246, 0.35);
     }
-    .brand-title { font-size: 15px; font-weight: 700; letter-spacing: 0.3px; }
+    .brand-title { font-size: 14.5px; font-weight: 700; letter-spacing: 0.2px; white-space: nowrap; }
     .brand-tag {
       font-size: 11px; color: #a5b4fc; background: rgba(99, 102, 241, 0.16);
       border: 1px solid rgba(99, 102, 241, 0.35);
-      padding: 2px 7px; border-radius: 999px;
+      padding: 2px 7px; border-radius: 999px; white-space: nowrap;
     }
 
-    /* Center Tabs */
-    .tabs {
-      display: flex; align-items: center; gap: 6px;
-      background: rgba(11, 17, 32, 0.65); padding: 4px;
-      border-radius: 10px; border: 1px solid var(--border);
-    }
     .tab-btn {
-      border: none; cursor: pointer; background: transparent; color: var(--muted);
-      padding: 6px 11px; border-radius: 7px; font-size: 12.5px; font-weight: 600;
-      display: flex; align-items: center; gap: 6px; transition: all 0.15s ease;
-      white-space: nowrap;
+      width: 100%; border: 1px solid transparent; cursor: pointer;
+      background: transparent; color: var(--muted);
+      padding: 9px 11px; border-radius: 8px; font-size: 12.5px; font-weight: 600;
+      display: flex; align-items: center; gap: 8px; transition: all 0.15s ease;
+      white-space: nowrap; text-align: left; flex-shrink: 0;
     }
     .tab-btn:hover { color: var(--text); background: rgba(255, 255, 255, 0.05); }
     .tab-btn.active {
       color: #fff;
       background: linear-gradient(135deg, #2563eb, #4f46e5);
-      box-shadow: 0 2px 8px rgba(37, 99, 235, 0.35);
+      border-color: rgba(99, 102, 241, 0.55);
+      box-shadow: 0 2px 10px rgba(37, 99, 235, 0.35);
     }
+    .tab-btn .tab-label { flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; }
     .dot {
-      width: 8px; height: 8px; border-radius: 50%; background: var(--muted);
+      width: 7px; height: 7px; border-radius: 50%; background: var(--muted);
       display: inline-block; flex-shrink: 0;
     }
     .dot.starting { background: var(--amber); animation: pulse 1.2s infinite; }
     .dot.ready { background: var(--green); box-shadow: 0 0 8px rgba(16, 185, 129, 0.7); }
     .dot.error { background: var(--red); }
     @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
-    .port-pill { font-size: 11px; opacity: 0.8; font-family: Consolas, monospace; }
+    .port-pill { font-size: 10.5px; opacity: 0.78; font-family: Consolas, monospace; }
 
     /* Right Tools */
-    .actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
-    .brand { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
-    .tabs { overflow-x: auto; scrollbar-width: none; }
-    .tabs::-webkit-scrollbar { display: none; }
-    @media (max-width: 1360px) {
-      .brand-tag, .port-pill { display: none; }
-      .tab-btn { padding: 6px 9px; font-size: 12px; }
+    .actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    @media (max-height: 700px) {
+      .tab-btn { padding: 7px 10px; font-size: 12px; }
+      .sidebar-foot { padding: 7px 8px 9px; }
     }
     .tool-btn {
       border: 1px solid var(--border); background: var(--card); color: var(--text);
-      padding: 6px 11px; border-radius: 7px; font-size: 12px; cursor: pointer;
-      transition: background 0.15s ease;
+      padding: 6px 10px; border-radius: 7px; font-size: 12px; cursor: pointer;
+      transition: background 0.15s ease; white-space: nowrap;
     }
     .tool-btn:hover { background: #1f2f4f; }
 
     /* Main Stage */
-    .stage { position: relative; flex: 1; width: 100%; overflow: hidden; }
+    .stage { position: relative; flex: 1 1 auto; min-width: 0; height: 100%; overflow: hidden; }
     .pane {
       position: absolute; inset: 0; display: none; width: 100%; height: 100%;
     }
     .pane.active { display: block; }
+    .pane.browser-pane.active { display: flex; flex-direction: column; }
     .pane iframe {
       width: 100%; height: 100%; border: none; background: var(--bg);
     }
+
+    /* Built-in Browser Pane */
+    .browser-bar {
+      display: flex; align-items: center; gap: 6px;
+      padding: 8px 12px; background: #0f182c;
+      border-bottom: 1px solid var(--border); flex-shrink: 0;
+    }
+    .b-nav-btn {
+      width: 30px; height: 30px; border-radius: 7px;
+      border: 1px solid var(--border); background: var(--card); color: var(--text);
+      cursor: pointer; font-size: 13px; display: flex; align-items: center; justify-content: center;
+      transition: background 0.15s; flex-shrink: 0;
+    }
+    .b-nav-btn:hover:not(:disabled) { background: #223458; }
+    .b-nav-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .b-nav-btn.starred { color: #fbbf24; border-color: rgba(251, 191, 36, 0.5); background: rgba(251, 191, 36, 0.12); }
+    .b-url-wrap {
+      flex: 1; min-width: 180px; display: flex; align-items: center;
+      background: #080e1c; border: 1px solid var(--border); border-radius: 8px;
+      padding: 0 8px; height: 32px;
+    }
+    .b-url-wrap:focus-within { border-color: var(--blue); }
+    .b-url-input {
+      flex: 1; border: none; outline: none; background: transparent; color: var(--text);
+      font-size: 12.5px; font-family: Consolas, "Segoe UI", sans-serif; min-width: 0;
+    }
+    .b-act-btn {
+      height: 30px; padding: 0 10px; border-radius: 7px; font-size: 12px; font-weight: 600;
+      border: 1px solid var(--border); background: var(--card); color: var(--text);
+      cursor: pointer; display: inline-flex; align-items: center; gap: 4px;
+      white-space: nowrap; transition: all 0.15s; flex-shrink: 0;
+    }
+    .b-act-btn:hover { background: #223458; }
+    .b-act-btn.blue { background: rgba(37, 99, 235, 0.24); border-color: rgba(59, 130, 246, 0.55); color: #bfdbfe; }
+    .b-act-btn.blue:hover { background: #2563eb; color: #fff; }
+    .b-act-btn.purple { background: rgba(139, 92, 246, 0.22); border-color: rgba(139, 92, 246, 0.55); color: #ddd6fe; }
+    .b-act-btn.purple:hover { background: #7c3aed; color: #fff; }
+    .b-act-btn.green { background: rgba(16, 185, 129, 0.2); border-color: rgba(16, 185, 129, 0.55); color: #a7f3d0; }
+    .b-act-btn.green:hover { background: #059669; color: #fff; }
+    .b-act-btn.amber { background: rgba(245, 158, 11, 0.18); border-color: rgba(245, 158, 11, 0.5); color: #fde68a; }
+    .b-act-btn.amber:hover { background: #d97706; color: #fff; }
+
+    .bookmark-bar {
+      display: flex; align-items: center; gap: 6px; padding: 5px 12px;
+      background: #0c1425; border-bottom: 1px solid rgba(36, 52, 84, 0.75);
+      overflow-x: auto; scrollbar-width: none; flex-shrink: 0;
+    }
+    .bookmark-bar::-webkit-scrollbar { display: none; }
+    .bm-chip {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 3px 9px; border-radius: 999px; font-size: 11.5px;
+      background: rgba(22, 34, 58, 0.9); border: 1px solid var(--border);
+      color: #cbd5e1; cursor: pointer; white-space: nowrap; transition: all 0.15s;
+    }
+    .bm-chip:hover { background: #223458; color: #fff; border-color: #3b82f6; }
+    .bm-del {
+      margin-left: 2px; font-size: 12px; color: var(--muted); padding: 0 2px; border-radius: 4px;
+    }
+    .bm-del:hover { color: #f87171; background: rgba(239, 68, 68, 0.18); }
+
+    .browser-progress {
+      height: 2px; width: 100%; background: transparent; overflow: hidden; flex-shrink: 0;
+    }
+    .browser-progress.loading::after {
+      content: ""; display: block; height: 100%; width: 38%;
+      background: linear-gradient(90deg, transparent, #38bdf8, #3b82f6, transparent);
+      animation: bprog 1.1s infinite linear;
+    }
+    @keyframes bprog { 0% { transform: translateX(-100%); } 100% { transform: translateX(320%); } }
+
+    .browser-stage {
+      position: relative; flex: 1; min-height: 0; width: 100%; background: var(--bg);
+    }
+    #mwWebview {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      background: #ffffff;
+    }
+    .browser-home {
+      position: absolute; inset: 0; z-index: 6;
+      background: radial-gradient(circle at top, #172546 0%, #0b1120 62%);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 28px; overflow-y: auto;
+    }
+    .browser-home.hidden { display: none; }
+    .b-home-inner { max-width: 820px; width: 100%; text-align: center; }
+    .b-home-inner h2 { font-size: 22px; margin-bottom: 8px; }
+    .b-home-sub { font-size: 13px; color: var(--muted); margin-bottom: 20px; line-height: 1.6; }
+    .b-home-search {
+      display: flex; gap: 8px; max-width: 640px; margin: 0 auto 24px;
+    }
+    .b-home-search input {
+      flex: 1; height: 42px; border-radius: 10px; border: 1px solid var(--border);
+      background: #0b1224; color: var(--text); padding: 0 14px; font-size: 13.5px; outline: none;
+    }
+    .b-home-search input:focus { border-color: var(--blue); }
+    .b-home-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(126px, 1fr));
+      gap: 12px; margin-bottom: 22px;
+    }
+    .b-home-card {
+      background: rgba(22, 34, 58, 0.88); border: 1px solid var(--border);
+      border-radius: 12px; padding: 14px 10px; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; gap: 6px;
+      transition: all 0.16s ease;
+    }
+    .b-home-card:hover {
+      transform: translateY(-2px); border-color: var(--blue);
+      background: rgba(37, 99, 235, 0.16);
+    }
+    .b-home-card .ico { font-size: 24px; }
+    .b-home-card .lbl { font-size: 13px; font-weight: 600; color: var(--text); }
+    .b-home-card .host { font-size: 11px; color: var(--muted); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .b-home-tips {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; text-align: left;
+    }
+    @media (max-width: 820px) { .b-home-tips { grid-template-columns: 1fr; } }
+    .b-tip {
+      background: rgba(15, 24, 44, 0.78); border: 1px solid rgba(36, 52, 84, 0.8);
+      border-radius: 10px; padding: 11px 13px; font-size: 12px; color: var(--muted); line-height: 1.55;
+    }
+    .b-tip b { color: #e2e8f0; display: block; margin-bottom: 3px; }
+
+    /* Non-blocking Toast */
+    .shell-toast {
+      position: fixed; right: 20px; bottom: 20px; z-index: 60;
+      background: #13223d; color: #f8fafc; border: 1px solid #3b82f6;
+      padding: 10px 15px; border-radius: 10px; font-size: 12.5px; line-height: 1.5;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45); max-width: 460px;
+      opacity: 0; pointer-events: none; transform: translateY(8px);
+      transition: all 0.2s ease;
+    }
+    .shell-toast.show { opacity: 1; transform: translateY(0); }
+    .shell-toast.ok { border-color: var(--green); }
+    .shell-toast.warn { border-color: var(--amber); }
 
     /* Overlay for starting/error states */
     .overlay {
@@ -150,49 +299,55 @@
 </head>
 <body>
   <div class="app">
-    <header class="topbar">
-      <div class="brand">
+    <aside class="sidebar">
+      <div class="sidebar-brand">
         <div class="brand-icon">👑</div>
-        <span class="brand-title">魔王工作台</span>
-        <span class="brand-tag" id="brand-tag">v2.1 100% 开源版</span>
+        <div class="sidebar-brand-text">
+          <span class="brand-title">魔王工作台</span>
+          <span class="brand-tag" id="brand-tag">v2.1 100% 开源版</span>
+        </div>
       </div>
 
-      <nav class="tabs">
-        <button class="tab-btn active" id="tab-collector" onclick="switchTab('collector')">
+      <nav class="nav">
+        <button class="tab-btn active" id="tab-collector" onclick="switchTab('collector')" title="多平台解析与批量下载">
           <span class="dot starting" id="dot-collector"></span>
-          <span>📥 多平台解析下载</span>
+          <span class="tab-label">📥 多平台解析下载</span>
           <span class="port-pill" id="port-collector"></span>
         </button>
-        <button class="tab-btn" id="tab-plugin" onclick="switchTab('plugin')" style="display:none">
+        <button class="tab-btn" id="tab-browser" onclick="switchTab('browser')" title="内置 Chromium 浏览器">
+          <span class="dot ready" id="dot-browser"></span>
+          <span class="tab-label">🌐 内置浏览器</span>
+        </button>
+        <button class="tab-btn" id="tab-plugin" onclick="switchTab('plugin')" style="display:none" title="外部平台插件">
           <span class="dot starting" id="dot-plugin"></span>
-          <span>🧩 平台插件</span>
+          <span class="tab-label">🧩 平台插件</span>
         </button>
-        <button class="tab-btn" id="tab-live" onclick="switchTab('live')">
+        <button class="tab-btn" id="tab-live" onclick="switchTab('live')" title="直播监控与无损录制">
           <span class="dot starting" id="dot-live"></span>
-          <span>📡 直播监控录制</span>
+          <span class="tab-label">📡 直播监控录制</span>
         </button>
-        <button class="tab-btn" id="tab-asr" onclick="switchTab('asr')">
+        <button class="tab-btn" id="tab-asr" onclick="switchTab('asr')" title="离线文案提取">
           <span class="dot starting" id="dot-asr"></span>
-          <span>🎙️ 离线文案提取</span>
+          <span class="tab-label">🎙️ 离线文案提取</span>
         </button>
-        <button class="tab-btn" id="tab-media" onclick="switchTab('media')">
+        <button class="tab-btn" id="tab-media" onclick="switchTab('media')" title="视频寻源与去水印">
           <span class="dot starting" id="dot-media"></span>
-          <span>🎬 视频寻源与去水印</span>
+          <span class="tab-label">🎬 视频寻源与去水印</span>
           <span class="port-pill" id="port-media"></span>
         </button>
-        <button class="tab-btn" id="tab-studio" onclick="switchTab('studio')">
+        <button class="tab-btn" id="tab-studio" onclick="switchTab('studio')" title="AI 创作画布">
           <span class="dot starting" id="dot-studio"></span>
-          <span>🎨 AI 创作画布</span>
+          <span class="tab-label">🎨 AI 创作画布</span>
           <span class="port-pill" id="port-studio"></span>
         </button>
       </nav>
 
-      <div class="actions">
-        <button class="tool-btn" onclick="openDownloads()">📂 下载目录</button>
-        <button class="tool-btn" onclick="reloadActive()">🔄 刷新页面</button>
-        <button class="tool-btn" onclick="toggleLogs()">📋 运行日志</button>
+      <div class="sidebar-foot">
+        <button class="tool-btn" onclick="openDownloads()" title="打开下载目录">📂 下载目录</button>
+        <button class="tool-btn" onclick="reloadActive()" title="刷新当前页面">🔄 刷新页面</button>
+        <button class="tool-btn" onclick="toggleLogs()" title="查看本地引擎运行日志">📋 运行日志</button>
       </div>
-    </header>
+    </aside>
 
     <main class="stage">
       <section class="pane active" id="pane-collector">
@@ -205,6 +360,70 @@
               <code>pip install -r requirements.txt</code><br />
               <button class="primary-btn" onclick="restartSvc('collector')">重试启动</button>
               <button class="primary-btn" style="background:#334155;" onclick="toggleLogs()">查看日志</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="pane browser-pane" id="pane-browser">
+        <div class="browser-bar">
+          <button class="b-nav-btn" id="btnBBack" onclick="browserBack()" title="后退" disabled>←</button>
+          <button class="b-nav-btn" id="btnBForward" onclick="browserForward()" title="前进" disabled>→</button>
+          <button class="b-nav-btn" id="btnBReload" onclick="browserReloadOrStop()" title="刷新 / 停止">↻</button>
+          <button class="b-nav-btn" id="btnBHome" onclick="browserGoHome()" title="快捷主页">🏠</button>
+          <div class="b-url-wrap">
+            <input
+              type="text"
+              class="b-url-input"
+              id="browserUrlInput"
+              placeholder="输入网址（如 douyin.com / bilibili.com）或搜索关键词，按 Enter 打开..."
+              onkeydown="if(event.key==='Enter')browserNavigate(this.value)"
+            />
+          </div>
+          <button class="b-nav-btn" id="btnBStar" onclick="toggleCurrentBookmark()" title="收藏 / 取消收藏当前网址">☆</button>
+          <button class="b-act-btn blue" onclick="sendBrowserTo('collector')" title="把当前页面链接发送到多平台解析下载并自动解析">📥 发到解析下载</button>
+          <button class="b-act-btn" onclick="sendBrowserTo('live')" title="把当前直播间链接发送到直播监控录制">📡 直播监控</button>
+          <button class="b-act-btn purple" id="btnBrowserToPlugin" onclick="sendBrowserTo('plugin')" style="display:none" title="把当前链接发送到外部平台插件">🧩 发到插件</button>
+          <button class="b-act-btn green" onclick="syncBrowserCookies(false)" title="把内置浏览器已登录的 Cookie 一键同步给 yt-dlp 下载、直播监控与 B 站去水印">🍪 同步 Cookie</button>
+          <button class="b-act-btn amber" id="btnBrowserCookiePlugin" onclick="syncBrowserCookies(true)" style="display:none" title="同步 Cookie 的同时，将当前站点的 Cookie 与 UA 写入插件配置文件">🔑 同步到插件</button>
+          <button class="b-nav-btn" onclick="openBrowserExternal()" title="在系统默认浏览器打开当前网页">↗</button>
+        </div>
+
+        <div class="bookmark-bar" id="bookmarkBar"></div>
+        <div class="browser-progress" id="browserProgress"></div>
+
+        <div class="browser-stage">
+          <webview id="mwWebview" partition="persist:maowang-browser" allowpopups></webview>
+          <div class="browser-home" id="browserHome">
+            <div class="b-home-inner">
+              <h2>🌐 魔王内置浏览器</h2>
+              <p class="b-home-sub">
+                纯原生 Chromium 内核 · 登录状态便携保存在绿色包 <code>user-data/</code>（零写 C 盘）· 逛到目标页面即可一键发送下载或同步 Cookie
+              </p>
+              <div class="b-home-search">
+                <input
+                  type="text"
+                  id="browserHomeInput"
+                  placeholder="粘贴视频网址 / 站点域名 / 搜索词，按 Enter 直接打开..."
+                  onkeydown="if(event.key==='Enter')browserNavigate(this.value)"
+                />
+                <button class="primary-btn" style="margin:0;padding:0 20px;" onclick="browserNavigate(document.getElementById('browserHomeInput').value)">打开</button>
+              </div>
+              <div class="b-home-grid" id="browserHomeGrid"></div>
+              <div class="b-home-tips">
+                <div class="b-tip">
+                  <b>1. 扫码登录免重复登</b>
+                  在抖音、快手、小红书、B 站等页面登录后，会话持久保存在本目录 <code>user-data/</code> 下，下次打开直接生效。
+                </div>
+                <div class="b-tip">
+                  <b>2. 一键联动解析 / 监控</b>
+                  打开想下载的作品、主页或直播间，点顶部「📥 发到解析下载」「📡 直播监控」或「🧩 发到插件」，免复制粘贴。
+                </div>
+                <div class="b-tip">
+                  <b>3. 一键同步站点 Cookie</b>
+                  登录完成后点「🍪 同步 Cookie」，立刻写入本地 <code>collector_cookies.txt</code>，下载 1080P+/高清源与二梯队直播更稳。
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -299,18 +518,45 @@
       </aside>
     </main>
   </div>
+  <div class="shell-toast" id="shellToast"></div>
 
   <script>
     let activeTab = 'collector';
-    const ALL_TABS = ['collector', 'plugin', 'live', 'asr', 'media', 'studio'];
+    const ALL_TABS = ['collector', 'browser', 'plugin', 'live', 'asr', 'media', 'studio'];
     const loadedUrl = { collector: '', plugin: '', live: '', asr: '', studio: '', media: '' };
     const logLines = [];
 
+    // Built-in browser state
+    let browserCurrentUrl = '';
+    let browserCurrentTitle = '';
+    let browserLoading = false;
+    let webviewInitialized = false;
+    let browserBookmarks = { defaults: [], custom: [] };
+    let toastTimer = null;
+
+    function escHtml(s) {
+      return String(s == null ? '' : s).replace(/[&<>"']/g, (m) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    function showToast(msg, kind = 'ok', ms = 3600) {
+      const el = document.getElementById('shellToast');
+      if (!el) return;
+      el.textContent = msg;
+      el.className = 'shell-toast show ' + kind;
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { el.classList.remove('show'); }, ms);
+    }
+
     function setPluginTabVisible(count) {
-      const btn = document.getElementById('tab-plugin');
-      if (!btn) return;
       const show = Number(count || 0) > 0;
-      btn.style.display = show ? '' : 'none';
+      const btn = document.getElementById('tab-plugin');
+      if (btn) btn.style.display = show ? '' : 'none';
+      const bPlug = document.getElementById('btnBrowserToPlugin');
+      if (bPlug) bPlug.style.display = show ? '' : 'none';
+      const bCkPlug = document.getElementById('btnBrowserCookiePlugin');
+      if (bCkPlug) bCkPlug.style.display = show ? '' : 'none';
       if (!show && activeTab === 'plugin') {
         switchTab('collector');
       }
@@ -343,8 +589,327 @@
     }
 
     function reloadActive() {
+      if (activeTab === 'browser') {
+        browserReloadOrStop(true);
+        return;
+      }
       const f = document.getElementById('frame-' + activeTab);
       if (f && loadedUrl[activeTab]) f.src = loadedUrl[activeTab];
+    }
+
+    // ==================== Built-in Browser Logic ====================
+    function getWebview() {
+      return document.getElementById('mwWebview');
+    }
+
+    function normalizeNavInput(raw) {
+      const s = String(raw || '').trim();
+      if (!s) return '';
+      if (/^https?:\/\//i.test(s)) return s;
+      if (/^[a-zA-Z0-9-]+(\.[a-zA-Z0-9-]+)+([/:?#].*)?$/.test(s)) {
+        return 'https://' + s;
+      }
+      return 'https://cn.bing.com/search?q=' + encodeURIComponent(s);
+    }
+
+    function updateBrowserNavButtons() {
+      const wv = getWebview();
+      const backBtn = document.getElementById('btnBBack');
+      const fwdBtn = document.getElementById('btnBForward');
+      const relBtn = document.getElementById('btnBReload');
+      const prog = document.getElementById('browserProgress');
+      const homeHidden = document.getElementById('browserHome').classList.contains('hidden');
+      let canBack = false;
+      let canFwd = false;
+      if (wv && webviewInitialized && homeHidden) {
+        try { canBack = wv.canGoBack(); } catch {}
+        try { canFwd = wv.canGoForward(); } catch {}
+      }
+      if (backBtn) backBtn.disabled = !canBack;
+      if (fwdBtn) fwdBtn.disabled = !canFwd;
+      if (relBtn) relBtn.textContent = browserLoading ? '✕' : '↻';
+      if (prog) prog.classList.toggle('loading', browserLoading);
+      updateBookmarkStarState();
+    }
+
+    function updateBookmarkStarState() {
+      const starBtn = document.getElementById('btnBStar');
+      if (!starBtn) return;
+      const cur = (browserCurrentUrl || '').trim();
+      const isCustom = Boolean(cur && (browserBookmarks.custom || []).some((b) => b.url === cur));
+      starBtn.textContent = isCustom ? '★' : '☆';
+      starBtn.classList.toggle('starred', isCustom);
+      starBtn.title = isCustom ? '取消收藏当前网址' : '收藏当前网址到书签栏';
+    }
+
+    let renderedBookmarks = [];
+
+    function openBookmarkByIdx(idx) {
+      const b = renderedBookmarks[idx];
+      if (b && b.url) browserNavigate(b.url);
+    }
+
+    async function removeBookmarkByIdx(idx) {
+      const b = renderedBookmarks[idx];
+      if (!b || b.builtin) return;
+      await removeCustomBookmark(b.url);
+    }
+
+    function renderBookmarks() {
+      const all = [...(browserBookmarks.defaults || []), ...(browserBookmarks.custom || [])];
+      renderedBookmarks = all;
+      const bar = document.getElementById('bookmarkBar');
+      const grid = document.getElementById('browserHomeGrid');
+      if (bar) {
+        const chips = all.map((b, i) => {
+          const delHtml = b.builtin
+            ? ''
+            : `<span class="bm-del" onclick="event.stopPropagation();removeBookmarkByIdx(${i})" title="删除书签">×</span>`;
+          return `<span class="bm-chip" onclick="openBookmarkByIdx(${i})" title="${escHtml(b.url)}">${escHtml(b.icon || '🌐')} ${escHtml(b.name)}${delHtml}</span>`;
+        }).join('');
+        const clearBtn = `<span class="bm-chip" style="margin-left:auto;border-color:rgba(245,158,11,.35);color:#fcd34d;" onclick="clearCurrentSiteCookies()" title="清除当前站点的登录态 Cookie 以便切换账号">🧹 清除当前站登录态</span>`;
+        bar.innerHTML = chips + clearBtn;
+      }
+      if (grid) {
+        grid.innerHTML = all.map((b, i) => {
+          let host = b.url;
+          try { host = new URL(b.url).hostname.replace(/^www\./, ''); } catch {}
+          return `<div class="b-home-card" onclick="openBookmarkByIdx(${i})">
+            <div class="ico">${escHtml(b.icon || '🌐')}</div>
+            <div class="lbl">${escHtml(b.name)}</div>
+            <div class="host">${escHtml(host)}</div>
+          </div>`;
+        }).join('');
+      }
+      updateBookmarkStarState();
+    }
+
+    async function loadBookmarks() {
+      if (!window.maowangDesktop || !window.maowangDesktop.getBookmarks) return;
+      try {
+        browserBookmarks = await window.maowangDesktop.getBookmarks();
+        renderBookmarks();
+      } catch {}
+    }
+
+    async function toggleCurrentBookmark() {
+      const url = (browserCurrentUrl || document.getElementById('browserUrlInput').value || '').trim();
+      if (!/^https?:\/\//i.test(url)) {
+        showToast('请先打开一个网页再收藏', 'warn');
+        return;
+      }
+      const custom = (browserBookmarks.custom || []).slice();
+      const idx = custom.findIndex((b) => b.url === url);
+      if (idx >= 0) {
+        custom.splice(idx, 1);
+        browserBookmarks = await window.maowangDesktop.saveBookmarks(custom);
+        renderBookmarks();
+        showToast('已从自定义书签移除', 'ok');
+        return;
+      }
+      let fallbackName = '书签';
+      try { fallbackName = new URL(url).hostname.replace(/^www\./, ''); } catch {}
+      const name = (browserCurrentTitle || fallbackName).trim().slice(0, 18) || fallbackName;
+      custom.push({ name, url, icon: '⭐', builtin: false });
+      browserBookmarks = await window.maowangDesktop.saveBookmarks(custom);
+      renderBookmarks();
+      showToast(`⭐ 已收藏「${name}」到书签栏`, 'ok');
+    }
+
+    async function removeCustomBookmark(url) {
+      const custom = (browserBookmarks.custom || []).filter((b) => b.url !== url);
+      browserBookmarks = await window.maowangDesktop.saveBookmarks(custom);
+      renderBookmarks();
+      showToast('已删除书签', 'ok');
+    }
+
+    function browserNavigate(rawInput) {
+      const url = normalizeNavInput(rawInput);
+      if (!url) return;
+      const wv = getWebview();
+      if (!wv) return;
+      document.getElementById('browserHome').classList.add('hidden');
+      document.getElementById('browserUrlInput').value = url;
+      browserCurrentUrl = url;
+      if (!webviewInitialized) {
+        wv.src = url;
+      } else {
+        try {
+          wv.loadURL(url);
+        } catch {
+          wv.src = url;
+        }
+      }
+      updateBrowserNavButtons();
+    }
+
+    function browserGoHome() {
+      document.getElementById('browserHome').classList.remove('hidden');
+      document.getElementById('browserHomeInput').value = '';
+      updateBrowserNavButtons();
+    }
+
+    function browserBack() {
+      const wv = getWebview();
+      if (wv && webviewInitialized) {
+        try { if (wv.canGoBack()) wv.goBack(); } catch {}
+      }
+    }
+
+    function browserForward() {
+      const wv = getWebview();
+      if (wv && webviewInitialized) {
+        try { if (wv.canGoForward()) wv.goForward(); } catch {}
+      }
+    }
+
+    function browserReloadOrStop(forceReload = false) {
+      const wv = getWebview();
+      if (!wv || !webviewInitialized) return;
+      if (document.getElementById('browserHome').classList.contains('hidden')) {
+        try {
+          if (browserLoading && !forceReload) {
+            wv.stop();
+          } else {
+            wv.reload();
+          }
+        } catch {}
+      }
+    }
+
+    function openBrowserExternal() {
+      const url = (browserCurrentUrl || document.getElementById('browserUrlInput').value || '').trim();
+      if (!/^https?:\/\//i.test(url)) {
+        showToast('当前没有可打开的网页链接', 'warn');
+        return;
+      }
+      if (window.maowangDesktop) window.maowangDesktop.openExternal(url);
+    }
+
+    function getActiveBrowserUrl() {
+      const wv = getWebview();
+      if (wv && webviewInitialized && document.getElementById('browserHome').classList.contains('hidden')) {
+        try {
+          const u = wv.getURL();
+          if (/^https?:\/\//i.test(u)) return u;
+        } catch {}
+      }
+      const typed = (document.getElementById('browserUrlInput').value || '').trim();
+      return /^https?:\/\//i.test(typed) ? typed : browserCurrentUrl;
+    }
+
+    function postToFrame(tabId, payload) {
+      const sendOnce = () => {
+        const fr = document.getElementById('frame-' + tabId);
+        if (fr && fr.contentWindow) {
+          fr.contentWindow.postMessage(payload, '*');
+          return true;
+        }
+        return false;
+      };
+      if (!sendOnce()) {
+        setTimeout(sendOnce, 700);
+      }
+    }
+
+    function sendBrowserTo(target) {
+      const url = getActiveBrowserUrl();
+      if (!/^https?:\/\//i.test(url)) {
+        showToast('请先在内置浏览器中打开一个视频、主页或直播间页面', 'warn');
+        return;
+      }
+      const frameKey = (target === 'collector' || target === 'live' || target === 'plugin') ? target : 'collector';
+      switchTab(frameKey);
+      const payload = {
+        type: 'maowang:fillUrl',
+        target: frameKey,
+        url,
+        title: browserCurrentTitle || '',
+        autoAction: frameKey === 'collector' || frameKey === 'plugin',
+      };
+      postToFrame(frameKey, payload);
+      const labelMap = {
+        collector: '📥 已发送到「多平台解析下载」并开始自动解析',
+        live: '📡 已将当前地址填入「直播监控录制」，确认备注后点击添加即可',
+        plugin: '🧩 已发送到「平台插件」并开始解析',
+      };
+      showToast(labelMap[frameKey] || '已发送链接', 'ok');
+    }
+
+    async function syncBrowserCookies(syncPlugin) {
+      if (!window.maowangDesktop || !window.maowangDesktop.syncBrowserCookies) return;
+      const url = getActiveBrowserUrl();
+      try {
+        const res = await window.maowangDesktop.syncBrowserCookies({
+          currentUrl: url,
+          syncPlugin: Boolean(syncPlugin),
+        });
+        postToFrame('collector', { type: 'maowang:cookiesUpdated' });
+        postToFrame('live', { type: 'maowang:cookiesUpdated' });
+        const parts = [`已同步 ${res.totalCount} 条 Cookie 到解析下载与直播监控`];
+        if (res.biliSynced) parts.push('已同步 B 站去水印登录态');
+        if (syncPlugin) {
+          if (res.pluginConfigSynced) {
+            parts.push(`已将 ${res.host || '当前站点'} 的 ${res.hostCount} 条 Cookie 写入插件配置`);
+          } else {
+            parts.push('当前未打开目标站点或该站点无 Cookie，未改写插件配置');
+          }
+        }
+        showToast('🍪 ' + parts.join(' · '), 'ok', 4800);
+      } catch (e) {
+        showToast('同步 Cookie 失败：' + e.message, 'warn', 4500);
+      }
+    }
+
+    async function clearCurrentSiteCookies() {
+      if (!window.maowangDesktop || !window.maowangDesktop.clearBrowserCookies) return;
+      const url = getActiveBrowserUrl();
+      if (!/^https?:\/\//i.test(url)) {
+        showToast('请先打开要清除登录态的网站页面', 'warn');
+        return;
+      }
+      try {
+        const res = await window.maowangDesktop.clearBrowserCookies(url);
+        showToast(`🧹 已清除 ${res.scope} 的本地登录态，正在刷新页面`, 'ok');
+        browserReloadOrStop(true);
+      } catch (e) {
+        showToast('清除失败：' + e.message, 'warn');
+      }
+    }
+
+    function initWebviewEvents(ua) {
+      const wv = getWebview();
+      if (!wv) return;
+      if (ua) wv.setAttribute('useragent', ua);
+      wv.addEventListener('dom-ready', () => {
+        webviewInitialized = true;
+        updateBrowserNavButtons();
+      });
+      wv.addEventListener('did-start-loading', () => {
+        browserLoading = true;
+        updateBrowserNavButtons();
+      });
+      wv.addEventListener('did-stop-loading', () => {
+        browserLoading = false;
+        webviewInitialized = true;
+        updateBrowserNavButtons();
+      });
+      const onNav = (ev) => {
+        if (ev && typeof ev.url === 'string' && /^https?:\/\//i.test(ev.url)) {
+          browserCurrentUrl = ev.url;
+          document.getElementById('browserUrlInput').value = ev.url;
+          updateBrowserNavButtons();
+        }
+      };
+      wv.addEventListener('did-navigate', onNav);
+      wv.addEventListener('did-navigate-in-page', onNav);
+      wv.addEventListener('page-title-updated', (ev) => {
+        if (ev && ev.title) browserCurrentTitle = ev.title;
+      });
+      wv.addEventListener('did-fail-load', (ev) => {
+        if (!ev || ev.errorCode === -3 || !ev.isMainFrame) return;
+        showToast(`页面加载失败 (${ev.errorCode})：${ev.errorDescription || ev.validatedURL || ''}`, 'warn', 4200);
+      });
     }
 
     async function restartSvc(id) {
@@ -425,6 +990,8 @@
       window.maowangDesktop.onState(applyState);
       window.maowangDesktop.onLog((p) => appendLog(p.line));
       const initial = await window.maowangDesktop.getState();
+      initWebviewEvents(initial && initial.browserUserAgent);
+      loadBookmarks();
       for (const id of ['collector', 'studio', 'media']) {
         if (initial.services[id]) {
           for (const l of (initial.services[id].logs || [])) appendLog(l);
