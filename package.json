@@ -62,9 +62,11 @@
       }
     ],
     "win": {
+      "icon": "electron/icon.ico",
+      "signAndEditExecutable": false,
       "target": [
         {
-          "target": "portable",
+          "target": "dir",
           "arch": ["x64"]
         }
       ]

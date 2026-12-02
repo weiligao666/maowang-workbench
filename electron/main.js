@@ -214,6 +214,16 @@ function buildBackendEnv(extraEnv) {
   const binDir = path.join(appRoot, 'media-engine', 'bin');
   if (fs.existsSync(binDir)) {
     env.PATH = `${binDir}${path.delimiter}${env.PATH || ''}`;
+    const ff = path.join(binDir, process.platform === 'win32' ? 'ffmpeg.exe' : 'ffmpeg');
+    const fp = path.join(binDir, process.platform === 'win32' ? 'ffprobe.exe' : 'ffprobe');
+    const yt = path.join(binDir, process.platform === 'win32' ? 'yt-dlp.exe' : 'yt-dlp');
+    if (fs.existsSync(ff)) { env.FFMPEG_BIN = ff; env.FFMPEG_PATH = ff; }
+    if (fs.existsSync(fp)) { env.FFPROBE_BIN = fp; env.FFPROBE_PATH = fp; }
+    if (fs.existsSync(yt)) { env.YTDLP_BIN = yt; env.YT_DLP_PATH = yt; }
+  }
+  const bundledAsr = path.join(appRoot, 'collector-engine', 'models', 'sensevoice');
+  if (fs.existsSync(bundledAsr) && !env.ASR_MODEL_DIR) {
+    env.ASR_MODEL_DIR = bundledAsr;
   }
   return env;
 }
@@ -322,6 +332,7 @@ function createWindow() {
     minWidth: 1080,
     minHeight: 700,
     backgroundColor: '#0B1120',
+    icon: path.join(__dirname, 'icon.ico'),
     title: '魔王工作台 — 开源 AI 创作与视频工作流桌面端',
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
