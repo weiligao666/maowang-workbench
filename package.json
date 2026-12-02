@@ -1,7 +1,7 @@
 {
   "name": "maowang-workbench",
-  "version": "2.0.0",
-  "description": "魔王工作台 v2.0（100% 开源纯净桌面版）— 多平台解析批量下载 + 本地离线文案提取 + 视频寻源与去水印 + AI 长视频创作画布",
+  "version": "2.1.0",
+  "description": "魔王工作台 v2.1（100% 开源纯净桌面版）— 多平台解析下载 + 直播监控无损录制 + 本地离线文案提取 + 视频寻源与去水印 + AI 长视频创作画布",
   "main": "electron/main.js",
   "author": "weiligao666",
   "license": "MIT",

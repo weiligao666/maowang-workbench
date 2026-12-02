@@ -17,6 +17,7 @@ media-engine/web/cookie_v.txt
 **/studio_settings.json
 **/collector_settings.json
 **/collector_cookies.txt
+**/live_rooms.json
 collector-engine/models/
 models/
 

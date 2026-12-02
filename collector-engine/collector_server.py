@@ -28,11 +28,17 @@ import uuid
 import wave
 from typing import Any
 
+import atexit
 from flask import Flask, Response, abort, jsonify, request, send_file, send_from_directory
 
 HERE = pathlib.Path(__file__).resolve().parent
 PROJECT_ROOT = HERE.parent
 UI_DIR = HERE / "ui"
+
+if str(HERE) not in sys.path:
+    sys.path.insert(0, str(HERE))
+
+from live_recorder import LiveRecorderManager
 
 app = Flask(__name__, static_folder=None)
 
@@ -686,6 +692,8 @@ def api_health():
         ffmpeg_ok=bool(ffmpeg),
         has_cookies_file=(get_cookies_file().is_file() and get_cookies_file().stat().st_size > 16),
         asr=asr,
+        live_ok=True,
+        active_recordings=LIVE_MGR.active_count(),
         settings=st,
     )
 
@@ -786,7 +794,7 @@ def api_get_download_job(jid: str):
 @app.get("/api/collector/recent-files")
 def api_recent_files():
     save_dir = pathlib.Path(load_collector_settings().get("save_dir") or get_downloads_dir())
-    exts = {".mp4", ".mkv", ".mov", ".flv", ".webm", ".mp3", ".wav", ".m4a"}
+    exts = {".mp4", ".mkv", ".mov", ".flv", ".ts", ".webm", ".mp3", ".wav", ".m4a"}
     files = []
     if save_dir.is_dir():
         for p in save_dir.rglob("*"):
@@ -860,6 +868,69 @@ def api_asr_job(jid: str):
         if not job:
             return jsonify(ok=False, error="任务不存在"), 404
         return jsonify(ok=True, job=job)
+
+
+# ─────────────────────────── 直播监控与无损录制 (一二梯队 + 直链) ───────────────────────────
+LIVE_MGR = LiveRecorderManager(
+    get_config_dir=get_config_dir,
+    get_downloads_dir=lambda: pathlib.Path(load_collector_settings().get("save_dir") or get_downloads_dir()),
+    get_cookies_file=get_cookies_file,
+    load_collector_settings=load_collector_settings,
+    build_ytdlp_base_cmd=_build_ytdlp_base_cmd,
+    resolve_bin=resolve_bin,
+)
+atexit.register(LIVE_MGR.stop_all)
+
+
+@app.get("/api/live/state")
+def api_live_state():
+    return jsonify(ok=True, state=LIVE_MGR.get_snapshot())
+
+
+@app.post("/api/live/config")
+def api_live_config():
+    body = request.get_json(silent=True) or {}
+    return jsonify(ok=True, state=LIVE_MGR.update_config(body))
+
+
+@app.post("/api/live/rooms")
+def api_live_add_room():
+    body = request.get_json(silent=True) or {}
+    try:
+        room = LIVE_MGR.add_room(body.get("url") or "", body.get("remark") or "")
+        return jsonify(ok=True, room=room, state=LIVE_MGR.get_snapshot())
+    except Exception as exc:
+        return jsonify(ok=False, error=str(exc)), 400
+
+
+@app.post("/api/live/rooms/<rid>/toggle")
+def api_live_toggle_room(rid: str):
+    body = request.get_json(silent=True) or {}
+    ok = LIVE_MGR.toggle_room(rid, bool(body.get("enabled", True)))
+    return jsonify(ok=ok, state=LIVE_MGR.get_snapshot())
+
+
+@app.delete("/api/live/rooms/<rid>")
+def api_live_delete_room(rid: str):
+    ok = LIVE_MGR.delete_room(rid)
+    return jsonify(ok=ok, state=LIVE_MGR.get_snapshot())
+
+
+@app.post("/api/live/rooms/<rid>/probe")
+def api_live_probe_room(rid: str):
+    body = request.get_json(silent=True) or {}
+    auto_rec = bool(body.get("record", False))
+    try:
+        res = LIVE_MGR.probe_and_optionally_record(rid, auto_record=auto_rec)
+        return jsonify(ok=True, result=res, state=LIVE_MGR.get_snapshot())
+    except Exception as exc:
+        return jsonify(ok=False, error=str(exc), state=LIVE_MGR.get_snapshot()), 400
+
+
+@app.post("/api/live/rooms/<rid>/stop")
+def api_live_stop_room(rid: str):
+    LIVE_MGR.stop_recording(rid)
+    return jsonify(ok=True, state=LIVE_MGR.get_snapshot())
 
 
 if __name__ == "__main__":

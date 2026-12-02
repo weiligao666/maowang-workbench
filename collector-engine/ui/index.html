@@ -99,6 +99,25 @@
     .st-downloading { color: var(--cyan); font-weight: 600; }
     .st-done { color: #34d399; font-weight: 600; }
     .st-failed { color: #f87171; font-weight: 600; }
+    .st-recording { color: #f87171; font-weight: 700; }
+    .st-live { color: #34d399; font-weight: 600; }
+    .st-warn { color: #fbbf24; font-weight: 600; }
+    .st-offline, .st-idle { color: var(--muted); }
+    .st-probing { color: var(--cyan); }
+    .st-error { color: #fca5a5; }
+    .btn.danger { background: #dc2626; border-color: var(--red); color: #fff; }
+    .btn.danger:hover { background: #b91c1c; }
+    .tier-banner {
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+      padding: 10px 12px; border-radius: 9px; margin-bottom: 12px;
+      background: rgba(59, 130, 246, .09); border: 1px solid rgba(59, 130, 246, .28);
+      font-size: 12px; color: #cbd5e1; line-height: 1.6;
+    }
+    .tier-tag {
+      padding: 2px 7px; border-radius: 5px; font-weight: 700; font-size: 11px;
+    }
+    .tier-1 { background: rgba(16,185,129,.18); color: #6ee7b7; border: 1px solid rgba(16,185,129,.35); }
+    .tier-2 { background: rgba(245,158,11,.18); color: #fcd34d; border: 1px solid rgba(245,158,11,.35); }
 
     .log-box {
       background: var(--input); border: 1px solid var(--border); border-radius: 8px;
@@ -139,10 +158,11 @@
   <div class="wrap">
     <div class="header">
       <div class="row">
-        <h1>📥 开源多平台解析 & 离线文案提取</h1>
+        <h1>📥 开源多平台解析 · 离线文案 · 直播监控</h1>
         <div class="sub-tabs">
           <button class="sub-tab active" id="stab-download" onclick="switchView('download')">📥 链接解析与批量下载</button>
           <button class="sub-tab" id="stab-asr" onclick="switchView('asr')">🎙️ 本地离线文案提取</button>
+          <button class="sub-tab" id="stab-live" onclick="switchView('live')">📡 直播监控与无损录制</button>
         </div>
       </div>
       <div class="pills">
@@ -299,6 +319,85 @@
         </div>
       </div>
     </section>
+
+    <!-- ==================== VIEW 3: LIVE MONITOR & RECORDER ==================== -->
+    <section class="view" id="view-live">
+      <div class="tier-banner">
+        <span class="tier-tag tier-1">第一梯队 · 原生/免配置</span>
+        <span>B站直播、抖音直播、斗鱼、虎牙、TikTok、YouTube、Twitch 及任意 <code>.m3u8 / .flv / rtmp://</code> 直链流</span>
+        <span class="tier-tag tier-2">第二梯队 · 配合本地 Cookie</span>
+        <span>快手直播、小红书直播、淘宝直播（点右上角配置浏览器 Cookie 即可）</span>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>① 添加要监控 / 录制的直播间（支持直接粘贴分享文案或直播间 URL）</span>
+          <div class="row">
+            <button class="btn sm" onclick="openCookieModal()">🍪 浏览器 Cookie 配置</button>
+            <button class="btn sm" onclick="refreshLiveState(true)">🔄 刷新状态</button>
+          </div>
+        </div>
+        <div class="row">
+          <input type="text" id="liveUrlInput" placeholder="粘贴直播间链接（如 https://live.bilibili.com/xxx、https://live.douyin.com/xxx、或 .m3u8/.flv 直链）..." style="flex:2;min-width:280px;" onkeydown="if(event.key==='Enter')addLiveRoom()" />
+          <input type="text" id="liveRemarkInput" placeholder="备注/主播名（可选）" style="flex:0.8;min-width:140px;" onkeydown="if(event.key==='Enter')addLiveRoom()" />
+          <button class="btn primary" id="btnAddLive" onclick="addLiveRoom()">➕ 添加监控房间</button>
+        </div>
+
+        <div class="row-between mt-10" style="padding-top:10px;border-top:1px solid rgba(37,54,87,.65);">
+          <div class="row">
+            <button class="btn green" id="btnToggleMonitor" onclick="toggleLiveMonitor()">▶ 开启自动监控巡检</button>
+            <label class="hint">巡检间隔：</label>
+            <select id="selLivePoll" onchange="saveLiveConfig()">
+              <option value="20">20 秒</option>
+              <option value="30">30 秒</option>
+              <option value="45" selected>45 秒 (推荐)</option>
+              <option value="60">60 秒</option>
+              <option value="120">120 秒</option>
+            </select>
+            <label class="hint">分段切片：</label>
+            <select id="selLiveSeg" onchange="saveLiveConfig()">
+              <option value="0">不切片 (单文件)</option>
+              <option value="30">每 30 分钟</option>
+              <option value="60" selected>每 60 分钟 (防断电推荐)</option>
+              <option value="120">每 120 分钟</option>
+            </select>
+            <label class="hint">清晰度：</label>
+            <select id="selLiveQuality" onchange="saveLiveConfig()">
+              <option value="best" selected>最高原画</option>
+              <option value="1080p">1080P 优先</option>
+              <option value="720p">720P 省流</option>
+            </select>
+            <label class="hint"><input type="checkbox" id="chkLiveRemux" checked onchange="saveLiveConfig()" /> 录完自动无损封装 MP4</label>
+          </div>
+          <span class="pill" id="pillLiveActive">正在录制: 0 路</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span id="liveTblHeader">② 监控直播间清单（共 0 个 · 无损 ffmpeg -c copy 几乎 0 CPU 占用）</span>
+          <span class="hint">录制的视频默认保存至下载目录下的 <code>直播录制/</code> 子文件夹，录完可一键送入离线文案提取</span>
+        </div>
+        <div style="overflow-x:auto;max-height:360px;overflow-y:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:48px;">巡检</th>
+                <th style="width:76px;">平台</th>
+                <th style="width:150px;">主播 / 备注</th>
+                <th>直播间标题 / 链接</th>
+                <th style="width:180px;">状态</th>
+                <th style="width:270px;">操作</th>
+              </tr>
+            </thead>
+            <tbody id="liveRoomsBody">
+              <tr><td colspan="6" class="hint" style="text-align:center;padding:28px;">尚未添加直播间。粘贴任意一二梯队直播间链接或 .m3u8/.flv 地址即可开播自动无损录制。</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="log-box mt-10" id="liveLog">等待添加监控房间或触发探测...</div>
+      </div>
+    </section>
   </div>
 
   <!-- Cookie Config Modal -->
@@ -332,13 +431,22 @@
     let currentDlJobId = '';
     let dlPollTimer = null;
     let asrPollTimer = null;
+    let livePollTimer = null;
+    let liveState = { monitor_enabled: false, rooms: [], logs: [] };
 
     function switchView(v) {
-      for (const k of ['download', 'asr']) {
+      for (const k of ['download', 'asr', 'live']) {
         $('view-' + k).classList.toggle('active', k === v);
         $('stab-' + k).classList.toggle('active', k === v);
       }
       if (v === 'asr') loadRecentFiles();
+      if (v === 'live') {
+        refreshLiveState(false);
+        if (!livePollTimer) livePollTimer = setInterval(() => refreshLiveState(false), 2500);
+      } else if (livePollTimer) {
+        clearInterval(livePollTimer);
+        livePollTimer = null;
+      }
     }
 
     function fmtDur(sec) {
@@ -657,9 +765,156 @@
       navigator.clipboard.writeText(el.value).then(() => alert('已复制到剪贴板！'));
     }
 
-    // Support ?view=asr direct launch from Electron top tab
+    // ==================== LIVE MONITOR & RECORDER ====================
+    async function refreshLiveState(showErr) {
+      try {
+        const r = await fetch('/api/live/state');
+        const d = await r.json();
+        if (d.ok && d.state) renderLiveState(d.state);
+      } catch (e) {
+        if (showErr) $('liveLog').textContent = '获取直播监控状态失败：' + e.message;
+      }
+    }
+
+    function renderLiveState(st) {
+      liveState = st || { monitor_enabled: false, rooms: [], logs: [] };
+      const mon = Boolean(liveState.monitor_enabled);
+      const btn = $('btnToggleMonitor');
+      btn.textContent = mon ? '⏸️ 监控巡检中（点击暂停）' : '▶ 开启自动监控巡检';
+      btn.className = 'btn ' + (mon ? 'amber' : 'green');
+
+      if (liveState.poll_interval) $('selLivePoll').value = String(liveState.poll_interval);
+      if (liveState.segment_minutes !== undefined) $('selLiveSeg').value = String(liveState.segment_minutes);
+      if (liveState.quality) $('selLiveQuality').value = liveState.quality;
+      $('chkLiveRemux').checked = Boolean(liveState.auto_remux_mp4);
+
+      const activeCnt = Number(liveState.active_recordings || 0);
+      $('pillLiveActive').textContent = `正在录制: ${activeCnt} 路`;
+      $('pillLiveActive').className = 'pill ' + (activeCnt > 0 ? 'ok' : '');
+
+      const rooms = liveState.rooms || [];
+      $('liveTblHeader').textContent = `② 监控直播间清单（共 ${rooms.length} 个 · 无损 ffmpeg -c copy 几乎 0 CPU 占用）`;
+
+      const body = $('liveRoomsBody');
+      if (!rooms.length) {
+        body.innerHTML = '<tr><td colspan="6" class="hint" style="text-align:center;padding:28px;">尚未添加直播间。粘贴任意一二梯队直播间链接或 .m3u8/.flv 地址即可开播自动无损录制。</td></tr>';
+      } else {
+        body.innerHTML = rooms.map((r) => {
+          const dispName = r.remark || r.anchor || '未命名主播';
+          const subName = (r.remark && r.anchor && r.remark !== r.anchor) ? `<div class="hint">${esc(r.anchor)}</div>` : '';
+          const titleHtml = r.title
+            ? `<div>${esc(r.title)}</div><div class="hint" style="max-width:380px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${esc(r.url)}">${esc(r.url)}</div>`
+            : `<div style="max-width:380px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${esc(r.url)}">${esc(r.url)}</div>`;
+          const recBtn = r.recording
+            ? `<button class="btn sm danger" onclick="stopLiveRoom('${r.id}')">⏹ 停止录制</button>`
+            : `<button class="btn sm green" onclick="probeLiveRoom('${r.id}', true)">🔴 立即录制</button>`;
+          const asrBtn = r.last_file
+            ? `<button class="btn sm" onclick="sendToAsr('${r.last_file.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}')">🎙️ 提文案</button>`
+            : '';
+          return `<tr>
+            <td><input type="checkbox" ${r.enabled ? 'checked' : ''} onchange="toggleLiveRoom('${r.id}', this.checked)" title="勾选后自动巡检开播状态" /></td>
+            <td><span class="badge">${esc(r.platform)}</span></td>
+            <td><b>${esc(dispName)}</b>${subName}</td>
+            <td>${titleHtml}</td>
+            <td class="st-${esc(r.status || 'idle')}">${esc(r.status_text || '等待巡检')}</td>
+            <td>
+              <div class="row" style="gap:6px;">
+                <button class="btn sm" onclick="probeLiveRoom('${r.id}', false)" ${r.recording ? 'disabled' : ''}>🔍 探测</button>
+                ${recBtn}
+                ${asrBtn}
+                <button class="btn sm" onclick="deleteLiveRoom('${r.id}')">🗑️</button>
+              </div>
+            </td>
+          </tr>`;
+        }).join('');
+      }
+
+      const logs = liveState.logs || [];
+      if (logs.length) {
+        const box = $('liveLog');
+        box.textContent = logs.join('\n');
+        box.scrollTop = box.scrollHeight;
+      }
+    }
+
+    async function addLiveRoom() {
+      const url = $('liveUrlInput').value.trim();
+      const remark = $('liveRemarkInput').value.trim();
+      if (!url) return alert('请先粘贴直播间链接或 .m3u8/.flv 地址');
+      $('btnAddLive').disabled = true;
+      try {
+        const r = await fetch('/api/live/rooms', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url, remark }),
+        });
+        const d = await r.json();
+        if (!d.ok) return alert(d.error || '添加失败');
+        $('liveUrlInput').value = '';
+        $('liveRemarkInput').value = '';
+        renderLiveState(d.state);
+      } finally {
+        $('btnAddLive').disabled = false;
+      }
+    }
+
+    async function saveLiveConfig(extra) {
+      const payload = Object.assign({
+        poll_interval: Number($('selLivePoll').value),
+        segment_minutes: Number($('selLiveSeg').value),
+        quality: $('selLiveQuality').value,
+        auto_remux_mp4: $('chkLiveRemux').checked,
+      }, extra || {});
+      const r = await fetch('/api/live/config', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const d = await r.json();
+      if (d.ok && d.state) renderLiveState(d.state);
+    }
+
+    function toggleLiveMonitor() {
+      saveLiveConfig({ monitor_enabled: !liveState.monitor_enabled });
+    }
+
+    async function toggleLiveRoom(rid, enabled) {
+      const r = await fetch(`/api/live/rooms/${rid}/toggle`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ enabled }),
+      });
+      const d = await r.json();
+      if (d.ok && d.state) renderLiveState(d.state);
+    }
+
+    async function probeLiveRoom(rid, startRec) {
+      const r = await fetch(`/api/live/rooms/${rid}/probe`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ record: Boolean(startRec) }),
+      });
+      const d = await r.json();
+      if (d.state) renderLiveState(d.state);
+      if (!d.ok) alert(d.error || '探测或录制启动失败');
+    }
+
+    async function stopLiveRoom(rid) {
+      const r = await fetch(`/api/live/rooms/${rid}/stop`, { method: 'POST' });
+      const d = await r.json();
+      if (d.state) renderLiveState(d.state);
+    }
+
+    async function deleteLiveRoom(rid) {
+      if (!confirm('确认移除该监控房间？（如正在录制会安全停止并保存已有片段）')) return;
+      const r = await fetch(`/api/live/rooms/${rid}`, { method: 'DELETE' });
+      const d = await r.json();
+      if (d.state) renderLiveState(d.state);
+    }
+
+    // Support ?view=asr or ?view=live direct launch from Electron top tab
     const initView = new URLSearchParams(location.search).get('view');
-    if (initView === 'asr') switchView('asr');
+    if (initView === 'asr' || initView === 'live') switchView(initView);
     loadHealth();
   </script>
 </body>
