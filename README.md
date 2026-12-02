@@ -8,9 +8,12 @@
 
 **无需安装 Python、无需安装 Node.js、无需配置 FFmpeg、无需下载模型！**
 
-1. 前往 **[Releases v2.0.0 下载页](https://github.com/weiligao666/maowang-workbench/releases/tag/v2.0.0)** 下载 **`MaowangWorkbench-v2.0.0-win-x64-portable.zip`**；
-2. 解压到任意目录（推荐放到 D 盘，如 `D:\魔王工作台\`）；
-3. 直接双击 **`魔王工作台.exe`** 即可使用全部四大功能！
+1. 前往 **[Releases v2.0.0 下载页](https://github.com/weiligao666/maowang-workbench/releases/tag/v2.0.0)** 下载全部 **3 个分卷文件**（总计 **622.6 MB**）到同一个文件夹：
+   - `MaowangWorkbench-v2.0.0-win-x64-portable.7z.001`（220 MB）
+   - `MaowangWorkbench-v2.0.0-win-x64-portable.7z.002`（220 MB）
+   - `MaowangWorkbench-v2.0.0-win-x64-portable.7z.003`（182.6 MB）
+2. 使用 **7-Zip / Bandizip / WinRAR** 右键解压 **`.001`**（自动合并全部分卷，推荐解压到 D 盘如 `D:\魔王工作台\`）；
+3. 进入解压后的文件夹，直接双击 **`魔王工作台.exe`** 即可使用全部四大功能！
 
 > **绿色整合包已全部内置（100% 合法开源组件，0 私人数据/密钥）**：
 > - 纯净开源 **Electron** 桌面客户端（`app.asar` 仅 49 KB，零第三方闭源组件）
